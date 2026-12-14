@@ -79,16 +79,29 @@ architecture Behavioral of neural_engine_dummy is
 
     type demux_t is array(0 to 1) of std_logic_vector(ADDRESS_LENGTH_IN_DATA_IN - 1 downto 0);
     signal address_valid_demux : std_logic_vector(1 downto 0);
-    signal address_demux : demux_t;
+    signal address_d : std_logic_vector(ADDRESS_LENGTH_IN_DATA_IN - 1 downto 0);
     signal data_valid_d : std_logic; 
     signal data_d : std_logic_vector(DATA_LENGTH_IN_DATA_IN - 1 downto 0);
     signal data_in_ready_mux : std_logic;
     signal read_write : std_logic;
     signal address : std_logic_vector(ADDRESS_LENGTH_IN_DATA_IN - 1 downto 0);
     signal data : std_logic_vector(DATA_LENGTH_IN_DATA_IN - 1 downto 0);
+    signal led_data_reg : std_logic_vector(LED_WIDTH - 1 downto 0);
 begin
 
-    led_data_out <= data_d(LED_WIDTH / 2 - 1 downto 0) & read_data(LED_WIDTH / 2 - 1 downto 0);
+    led_data_out <= led_data_reg;
+
+    process (clk) begin
+        if read_data_valid = '1' then
+            if LED_WIDTH = 1 then
+                led_data_reg(0) <= read_data(0);
+            else
+                led_data_reg <= read_data(led_data_reg'high downto 0);
+            end if;
+        else
+            led_data_reg <= led_data_reg;
+        end if;
+    end process;
 
     read_write <= data_in(data_in'high);
     address <= data_in(data_in'high - 1 downto data_in'high - ADDRESS_LENGTH_IN_DATA_IN);
@@ -118,22 +131,14 @@ begin
         end if;
     end process;
 
-    write_data <= (write_data'high downto DATA_LENGTH_IN_DATA_IN => '0') &  data_d;
-    write_address <= (write_address'high downto ADDRESS_LENGTH_IN_DATA_IN => '0') & address_demux(WRITE_INDEX);
-    read_address <= (read_address'high downto ADDRESS_LENGTH_IN_DATA_IN => '0') & address_demux(READ_INDEX);
+    write_data <= (write_data'high downto DATA_LENGTH_IN_DATA_IN => '0') & data_d;
+    write_address <= (write_address'high downto ADDRESS_LENGTH_IN_DATA_IN => '0') & address_d;
+    read_address <= (read_address'high downto ADDRESS_LENGTH_IN_DATA_IN => '0') & address_d;
 
     process (clk) begin
         if rising_edge(clk) then
             data_d <= data;
-            address_demux <= (others => (others => '0'));
-            case read_write is
-                when to_unsigned(WRITE_INDEX, 1)(0) =>
-                    address_demux(WRITE_INDEX) <= address;
-                when to_unsigned(READ_INDEX, 1)(0) =>
-                    address_demux(READ_INDEX) <= address;
-                when others =>
-                    address_demux <= (others => (others => '0'));
-            end case;
+            address_d <= address;
         end if;
     end process;
 

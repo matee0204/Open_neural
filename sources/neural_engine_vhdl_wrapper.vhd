@@ -59,6 +59,21 @@ entity neural_engine_vhdl_wrapper is
     port (
         clk : in std_logic;
         rst : in std_logic;
+        
+        debug_opcode_valid : out std_logic;
+        debug_opcode : out std_logic_vector(7 downto 0);
+        debug_memory_read_address_from_decoder_valid : out std_logic;
+        debug_memory_read_address_from_decoder : out std_logic_vector(7 downto 0);
+        debug_memory_write_address_from_decoder_valid : out std_logic;
+        debug_memory_write_address_from_decoder : out std_logic_vector(7 downto 0);
+        debug_reg_write_address_out_from_memory_reader_valid : out std_logic;
+        debug_reg_write_address_out_from_memory_reader : out std_logic_vector(7 downto 0);
+        debug_reg_data_out_from_memory_reader_valid : out std_logic;
+        debug_reg_data_out_from_memory_reader : out std_logic_vector(7 downto 0);
+        debug_data_out_from_memory_writer_fifo_valid : out std_logic;
+        debug_data_out_from_memory_writer_fifo : out std_logic_vector(7 downto 0);
+        debug_memory_write_data_vectorized_from_interconnect_valid : out std_logic;
+        debug_memory_write_data_vectorized_from_interconnect : out std_logic_vector(7 downto 0);
 
         instruction_valid : in std_logic;
         instruction_ready : out std_logic;
@@ -115,6 +130,21 @@ begin
         port map(
             clk                            => clk,
             rst                            => rst,
+            
+            debug_opcode_valid                                          => debug_opcode_valid,
+            debug_opcode                                                => debug_opcode,
+            debug_memory_read_address_from_decoder_valid                => debug_memory_read_address_from_decoder_valid,
+            debug_memory_read_address_from_decoder                      => debug_memory_read_address_from_decoder,
+            debug_memory_write_address_from_decoder_valid               => debug_memory_write_address_from_decoder_valid,
+            debug_memory_write_address_from_decoder                     => debug_memory_write_address_from_decoder,
+            debug_reg_write_address_out_from_memory_reader_valid        => debug_reg_write_address_out_from_memory_reader_valid,
+            debug_reg_write_address_out_from_memory_reader              => debug_reg_write_address_out_from_memory_reader,
+            debug_reg_data_out_from_memory_reader_valid                 => debug_reg_data_out_from_memory_reader_valid,
+            debug_reg_data_out_from_memory_reader                       => debug_reg_data_out_from_memory_reader,
+            debug_data_out_from_memory_writer_fifo_valid                => debug_data_out_from_memory_writer_fifo_valid,
+            debug_data_out_from_memory_writer_fifo                      => debug_data_out_from_memory_writer_fifo,
+            debug_memory_write_data_vectorized_from_interconnect_valid  => debug_memory_write_data_vectorized_from_interconnect_valid,
+            debug_memory_write_data_vectorized_from_interconnect        => debug_memory_write_data_vectorized_from_interconnect,
 
             instruction_valid              => instruction_valid,
             instruction_ready              => instruction_ready,

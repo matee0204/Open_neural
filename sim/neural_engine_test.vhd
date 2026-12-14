@@ -39,8 +39,6 @@ architecture Behavioral of neural_engine_test is
     constant OPERATION_CODE_WIDTH                 : natural := 7;
     constant MEMORY_ADDRESS_WIDTH                 : natural := 32;
     constant REGISTER_ADDRESS_WIDTH               : natural := 16;
-    constant REGISTER_BASE_ADDRESSES              : std_logic_vector := x"03010300020001000000";
-    constant REGISTER_ADDRESS_MASKS               : std_logic_vector := x"00000000000F007F007F";
     constant REGISTER_ARRAY_DEPTH                 : natural := 128;
     constant CONTROL_SIGNAL_FIFO_DEPTH            : natural := 16;
     constant SYSTOLIC_ARRAY_WEIGHT_ADDRESS_WIDTH  : natural := 8;
@@ -52,7 +50,6 @@ architecture Behavioral of neural_engine_test is
     constant ACCUMULATOR_OUTPUT_DATA_WIDTH        : natural := 32;
     constant ACCUMULATOR_MODE_LENGTH              : natural := 3;
     constant RESIZE_MODE_LENGTH                   : natural := 3;
-    constant NUM_OF_VECTOR_REGISTERS              : natural := 272;
     constant NUM_OF_ACCUMULATOR_REGISTERS         : natural := 32;
     constant DATA_WIDTH                           : natural := 8;
     constant SYSTOLIC_ARRAY_SIZE                  : natural := 8;
@@ -347,14 +344,12 @@ begin
         end if;
     end process;
 
-    tb_neural_engine : entity work.neural_engine_wrapper
+    tb_neural_engine : entity work.neural_engine_top
         generic map(
             INSTRUCTION_LENGTH                   => INSTRUCTION_LENGTH,
             OPERATION_CODE_WIDTH                 => OPERATION_CODE_WIDTH,
             MEMORY_ADDRESS_WIDTH                 => MEMORY_ADDRESS_WIDTH,
             REGISTER_ADDRESS_WIDTH               => REGISTER_ADDRESS_WIDTH,
-            REGISTER_BASE_ADDRESSES              => REGISTER_BASE_ADDRESSES,
-            REGISTER_ADDRESS_MASKS               => REGISTER_ADDRESS_MASKS,
             REGISTER_ARRAY_DEPTH                 => REGISTER_ARRAY_DEPTH,
             CONTROL_SIGNAL_FIFO_DEPTH            => CONTROL_SIGNAL_FIFO_DEPTH,
             SYSTOLIC_ARRAY_WEIGHT_ADDRESS_WIDTH  => SYSTOLIC_ARRAY_WEIGHT_ADDRESS_WIDTH,
@@ -366,7 +361,6 @@ begin
             ACCUMULATOR_OUTPUT_DATA_WIDTH        => ACCUMULATOR_OUTPUT_DATA_WIDTH,
             ACCUMULATOR_MODE_LENGTH              => ACCUMULATOR_MODE_LENGTH,
             RESIZE_MODE_LENGTH                   => RESIZE_MODE_LENGTH,
-            NUM_OF_VECTOR_REGISTERS              => NUM_OF_VECTOR_REGISTERS,
             NUM_OF_ACCUMULATOR_REGISTERS         => NUM_OF_ACCUMULATOR_REGISTERS,
             DATA_WIDTH                           => DATA_WIDTH,
             SYSTOLIC_ARRAY_SIZE                  => SYSTOLIC_ARRAY_SIZE,

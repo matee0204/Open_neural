@@ -59,6 +59,21 @@ entity neural_engine_top is
     port (
         clk : in std_logic;
         rst : in std_logic;
+        
+        debug_opcode_valid : out std_logic;
+        debug_opcode : out std_logic_vector(7 downto 0);
+        debug_memory_read_address_from_decoder_valid : out std_logic;
+        debug_memory_read_address_from_decoder : out std_logic_vector(7 downto 0);
+        debug_memory_write_address_from_decoder_valid : out std_logic;
+        debug_memory_write_address_from_decoder : out std_logic_vector(7 downto 0);
+        debug_reg_write_address_out_from_memory_reader_valid : out std_logic;
+        debug_reg_write_address_out_from_memory_reader : out std_logic_vector(7 downto 0);
+        debug_reg_data_out_from_memory_reader_valid : out std_logic;
+        debug_reg_data_out_from_memory_reader : out std_logic_vector(7 downto 0);
+        debug_data_out_from_memory_writer_fifo_valid : out std_logic;
+        debug_data_out_from_memory_writer_fifo : out std_logic_vector(7 downto 0);
+        debug_memory_write_data_vectorized_from_interconnect_valid : out std_logic;
+        debug_memory_write_data_vectorized_from_interconnect : out std_logic_vector(7 downto 0);
 
         instruction_valid : in std_logic;
         instruction_ready : out std_logic;
@@ -90,20 +105,24 @@ architecture Behavioral of neural_engine_top is
     constant SYSTOLIC_ARRAY_INPUT_BASE_ADDRESS                  : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#300#, REGISTER_ADDRESS_WIDTH));
     constant MEMORY_INTERFACE_INPUT_BASE_ADDRESS                : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#301#, REGISTER_ADDRESS_WIDTH));
     constant VECTOR_REGISTER_ADDRESS_MASK                       : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#7F#, REGISTER_ADDRESS_WIDTH));
-    constant BIAS_REGISTER_ADDRESS_MASK                         : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#7F#, REGISTER_ADDRESS_WIDTH));
+    constant BIAS_REGISTER_ADDRESS_MASK                         : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#3F#, REGISTER_ADDRESS_WIDTH));
     constant SYSTOLIC_ARRAY_WEIGHT_REGISTER_ADDRESS_MASK        : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#F#, REGISTER_ADDRESS_WIDTH));
     constant SYSTOLIC_ARRAY_INPUT_ADDRESS_MASK                  : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#0#, REGISTER_ADDRESS_WIDTH));
     constant MEMORY_INTERFACE_INPUT_ADDRESS_MASK                : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0) := std_logic_vector(to_unsigned(16#0#, REGISTER_ADDRESS_WIDTH));
-    constant REGISTER_BASE_ADDRESSES_TO_INTERCONNECT            : std_logic_vector(REGISTER_ADDRESS_WIDTH * NUMBER_OF_REGISTER_BLOCKS_TO_INTERCONNECT - 1 downto 0) := VECTOR_REGISTER_BASE_ADDRESS &
-                                                                                                                                                                       BIAS_REGISTER_BASE_ADDRESS &
-                                                                                                                                                                       SYSTOLIC_ARRAY_WEIGHT_REGISTER_BASE_ADDRESS &
+    constant REGISTER_BASE_ADDRESSES_TO_INTERCONNECT            : std_logic_vector(REGISTER_ADDRESS_WIDTH * NUMBER_OF_REGISTER_BLOCKS_TO_INTERCONNECT - 1 downto 0) := MEMORY_INTERFACE_INPUT_BASE_ADDRESS &
                                                                                                                                                                        SYSTOLIC_ARRAY_INPUT_BASE_ADDRESS &
-                                                                                                                                                                       MEMORY_INTERFACE_INPUT_BASE_ADDRESS;
-    constant REGISTER_ADDRESS_MASKS_TO_INTERCONNECT             : std_logic_vector(REGISTER_ADDRESS_WIDTH * NUMBER_OF_REGISTER_BLOCKS_TO_INTERCONNECT - 1 downto 0) := VECTOR_REGISTER_ADDRESS_MASK &
-                                                                                                                                                                       BIAS_REGISTER_ADDRESS_MASK &
-                                                                                                                                                                       SYSTOLIC_ARRAY_WEIGHT_REGISTER_ADDRESS_MASK &
+                                                                                                                                                                       SYSTOLIC_ARRAY_WEIGHT_REGISTER_BASE_ADDRESS &
+                                                                                                                                                                       BIAS_REGISTER_BASE_ADDRESS &
+                                                                                                                                                                       VECTOR_REGISTER_BASE_ADDRESS;
+                                                                                                                                                                       
+                                                                                                                                                                       
+    constant REGISTER_ADDRESS_MASKS_TO_INTERCONNECT             : std_logic_vector(REGISTER_ADDRESS_WIDTH * NUMBER_OF_REGISTER_BLOCKS_TO_INTERCONNECT - 1 downto 0) := MEMORY_INTERFACE_INPUT_ADDRESS_MASK &
                                                                                                                                                                        SYSTOLIC_ARRAY_INPUT_ADDRESS_MASK &
-                                                                                                                                                                       MEMORY_INTERFACE_INPUT_ADDRESS_MASK;
+                                                                                                                                                                       SYSTOLIC_ARRAY_WEIGHT_REGISTER_ADDRESS_MASK &
+                                                                                                                                                                       BIAS_REGISTER_ADDRESS_MASK &
+                                                                                                                                                                       VECTOR_REGISTER_ADDRESS_MASK;
+                                                                                                                                                                       
+                                                                                                                                                                       
 
     constant NUM_OF_REGISTER_WRITER_INSTANCES                   : natural := 3;
     constant REGISTER_WRITE_INSTANCE_LOAD_INDEX                 : natural := 0;
@@ -348,6 +367,23 @@ architecture Behavioral of neural_engine_top is
     signal address_writeback_from_bus_interconnect : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
 
 begin
+
+    
+    debug_opcode_valid <= opcode_valid_from_decoder;
+    debug_opcode <= b"00" & opcode_out_from_decoder;
+    debug_memory_read_address_from_decoder_valid <= memory_read_address_valid_from_decoder;
+    debug_memory_read_address_from_decoder <= memory_read_address_from_decoder(7 downto 0);
+    debug_memory_write_address_from_decoder_valid <= memory_write_address_valid_from_decoder;
+    debug_memory_write_address_from_decoder <= memory_write_address_from_decoder(7 downto 0);
+    debug_reg_write_address_out_from_memory_reader_valid <= reg_write_address_out_valid_from_memory_reader;
+    debug_reg_write_address_out_from_memory_reader <= reg_write_address_out_from_memory_reader(7 downto 0);
+    debug_reg_data_out_from_memory_reader_valid <= reg_data_out_valid_from_memory_reader;
+    debug_reg_data_out_from_memory_reader <= reg_data_out_from_memory_reader(0)(7 downto 0);
+    debug_data_out_from_memory_writer_fifo_valid <= data_out_valid_from_memory_writer_fifo;
+    debug_data_out_from_memory_writer_fifo <= data_out_from_memory_writer_fifo(7 downto 0);
+    debug_memory_write_data_vectorized_from_interconnect_valid <= s_data_write_valid_from_bus_interconnect(MEMORY_WRITE_INTERFACE_INTERCONNECT_INDEX);
+    debug_memory_write_data_vectorized_from_interconnect <= memory_write_data_vectorized_from_interconnect(0)(7 downto 0);
+
 
     instruction_ready <= instoruction_ready_from_decoder;
 

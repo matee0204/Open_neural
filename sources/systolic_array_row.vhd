@@ -63,15 +63,25 @@ architecture Behavioral of systolic_array_row is
     signal data_cascade : data_vector(1 to SYS_ARRAY_SIZE - 1)(INPUT_DATA_WIDTH - 1 downto 0);
     signal weight_write_enables : std_logic_vector(SYS_ARRAY_SIZE - 1 downto 0);
     signal weight_buffer_selector : std_logic_vector(clog2(SYS_ARRAY_SIZE) - 1 downto 0);
+    signal weight_buffer_selector_d : std_logic_vector(clog2(SYS_ARRAY_SIZE) - 1 downto 0);
     signal weight_outs : data_vector(0 to SYS_ARRAY_SIZE - 1)(INPUT_DATA_WIDTH - 1 downto 0);
 begin
 
     weight_buffer_selector <= weight_address(clog2(WEIGHT_REGISTER_DEPTH * SYS_ARRAY_SIZE) - 1 downto clog2(WEIGHT_REGISTER_DEPTH));
     
+    process (clk) begin
+        if rising_edge(clk) then
+            weight_buffer_selector_d <= weight_buffer_selector;
+        end if;
+    end process;
+    
     process (weight_buffer_selector, weight_write_en, weight_outs) begin
         weight_write_enables <= (others => '0');
         weight_write_enables(to_integer(unsigned(weight_buffer_selector))) <= weight_write_en;
-        weight_out <= weight_outs(to_integer(unsigned(weight_buffer_selector)));
+    end process;
+    
+    process (weight_buffer_selector_d, weight_write_en, weight_outs) begin
+        weight_out <= weight_outs(to_integer(unsigned(weight_buffer_selector_d)));
     end process;
 
     sys_array_elment_first : entity work.systolic_array_element

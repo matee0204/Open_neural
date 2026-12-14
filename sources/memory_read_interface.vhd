@@ -163,14 +163,10 @@ begin
             read_in_progress <= '0';
         else
             if rising_edge(clk) then
-                if pipeline_write_en = '1' and pipeline_read_en = '1' then
-                    if data_in_valid = '1' then
-                        read_in_progress <= '0';
-                    elsif read_address_in_valid = '1' then
-                        read_in_progress <= '1';
-                    else
-                        read_in_progress <= read_in_progress;
-                    end if;
+                if data_in_valid = '1' and pipeline_write_en = '1' then
+                    read_in_progress <= '0';
+                elsif read_address_in_valid = '1' and pipeline_read_en = '1' then
+                    read_in_progress <= '1';
                 else
                     read_in_progress <= read_in_progress;
                 end if;
