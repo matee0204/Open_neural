@@ -71,7 +71,11 @@ begin
             register_read_valid_d <= '0';
         else
             if rising_edge(clk) then
-                register_read_valid_d <= register_read_address_valid;
+                if pipeline_read_en = '1' then
+                    register_read_valid_d <= register_read_address_valid;
+                else
+                    register_read_valid_d <= register_read_valid_d;
+                end if;
             end if;
         end if;
     end process;
