@@ -67,7 +67,7 @@ architecture Behavioral of systolic_array_row is
     signal weight_outs : data_vector(0 to SYS_ARRAY_SIZE - 1)(INPUT_DATA_WIDTH - 1 downto 0);
 begin
 
-    weight_buffer_selector <= weight_address(clog2(WEIGHT_REGISTER_DEPTH * SYS_ARRAY_SIZE) - 1 downto clog2(WEIGHT_REGISTER_DEPTH));
+    weight_buffer_selector <= weight_address(clog2(SYS_ARRAY_SIZE) - 1 downto 0);
     
     process (clk) begin
         if rising_edge(clk) then
@@ -75,12 +75,12 @@ begin
         end if;
     end process;
     
-    process (weight_buffer_selector, weight_write_en, weight_outs) begin
+    process (weight_buffer_selector, weight_write_en) begin
         weight_write_enables <= (others => '0');
         weight_write_enables(to_integer(unsigned(weight_buffer_selector))) <= weight_write_en;
     end process;
     
-    process (weight_buffer_selector_d, weight_write_en, weight_outs) begin
+    process (weight_buffer_selector_d, weight_outs) begin
         weight_out <= weight_outs(to_integer(unsigned(weight_buffer_selector_d)));
     end process;
 
@@ -97,7 +97,7 @@ begin
             weight_write_en => weight_write_enables(0),
             weight_in => weight_in,
             weight_out => weight_outs(0),
-            weight_address => weight_address(clog2(WEIGHT_REGISTER_DEPTH) - 1 downto 0),
+            weight_address => weight_address(clog2(WEIGHT_REGISTER_DEPTH * SYS_ARRAY_SIZE) - 1 downto clog2(SYS_ARRAY_SIZE)),
             
             selected_weight_bank => selected_weight_bank,
             
@@ -124,7 +124,7 @@ begin
                 weight_write_en => weight_write_enables(i),
                 weight_in => weight_in,
                 weight_out => weight_outs(i),
-                weight_address => weight_address(clog2(WEIGHT_REGISTER_DEPTH) - 1 downto 0),
+                weight_address => weight_address(clog2(WEIGHT_REGISTER_DEPTH * SYS_ARRAY_SIZE) - 1 downto clog2(SYS_ARRAY_SIZE)),
             
                 selected_weight_bank => selected_weight_bank,
                 
@@ -151,7 +151,7 @@ begin
             weight_write_en => weight_write_enables(SYS_ARRAY_SIZE - 1),
             weight_in => weight_in,
             weight_out => weight_outs(SYS_ARRAY_SIZE - 1),
-            weight_address => weight_address(clog2(WEIGHT_REGISTER_DEPTH) - 1 downto 0),
+            weight_address => weight_address(clog2(WEIGHT_REGISTER_DEPTH * SYS_ARRAY_SIZE) - 1 downto clog2(SYS_ARRAY_SIZE)),
             
             selected_weight_bank => selected_weight_bank,
             
