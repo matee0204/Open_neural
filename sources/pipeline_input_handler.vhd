@@ -41,6 +41,8 @@ entity pipeline_input_handler is
         NUM_OF_ACCUMULATOR_REGISTERS : natural := 128;
         NUM_OF_VECTOR_REGISTER_BLOCKS : natural := 3;
         REGISTER_ADDRESS_LENGTH : natural := 16;
+        NUM_OF_SYSTOLIC_ARRAY_BANKS : natural := 2;
+        SYSTOLIC_ARRAY_SIZE : natural := 8;
 
         VECTOR_REGISTER_BASE_ADDRESS : std_logic_vector(REGISTER_ADDRESS_LENGTH - 1 downto 0) := (others => '0');
         BIAS_REGISTER_BASE_ADDRESS : std_logic_vector(REGISTER_ADDRESS_LENGTH - 1 downto 0) := (others => '0');
@@ -260,6 +262,8 @@ begin
             ACCUMULATOR_ADDRESS_LENGTH => ACCUMULATOR_ADDRESS_LENGTH,
             NUM_OF_ACCUMULATOR_REGISTERS => NUM_OF_ACCUMULATOR_REGISTERS,
             NUM_OF_VECTOR_REGISTER_BLOCKS => NUM_OF_VECTOR_REGISTER_BLOCKS,
+            NUM_OF_SYSTOLIC_ARRAY_BANKS => NUM_OF_SYSTOLIC_ARRAY_BANKS,
+            SYSTOLIC_ARRAY_SIZE => SYSTOLIC_ARRAY_SIZE,
 
             VECTOR_REGISTER_BASE_ADDRESS => VECTOR_REGISTER_BASE_ADDRESS,
             BIAS_REGISTER_BASE_ADDRESS => BIAS_REGISTER_BASE_ADDRESS,
@@ -292,11 +296,11 @@ begin
             
             systolic_array_selected_weight_bank_in_valid => systolic_array_selected_weight_bank_valid,
             systolic_array_selected_weight_bank_in_ready => systolic_array_selected_weight_bank_in_ready_from_depcheck,
-            systolic_array_selected_weight_bank_in => std_logic_vector(resize(unsigned(systolic_array_selected_weight_bank), REGISTER_ADDRESS_LENGTH)) and SYS_ARRAY_REGISTER_BASE_ADDRESS,
+            systolic_array_selected_weight_bank_in => std_logic_vector(resize(unsigned(systolic_array_selected_weight_bank), REGISTER_ADDRESS_LENGTH)),
             
             selected_bias_bank_in_valid => selected_bias_bank_valid,
             selected_bias_bank_in_ready => selected_bias_bank_in_ready_from_depcheck,
-            selected_bias_bank_in => std_logic_vector(resize(unsigned(selected_bias_bank), REGISTER_ADDRESS_LENGTH)) and SYS_ARRAY_REGISTER_BASE_ADDRESS,
+            selected_bias_bank_in => std_logic_vector(resize(unsigned(selected_bias_bank), REGISTER_ADDRESS_LENGTH)) or BIAS_REGISTER_BASE_ADDRESS,
             
             register_write_back_address_valid => register_write_back_address_valid,
             register_write_back_address_ready => register_write_back_address_ready,
