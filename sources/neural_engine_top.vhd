@@ -211,11 +211,13 @@ architecture Behavioral of neural_engine_top is
     signal memory_write_data_flatten_from_interconnect : std_logic_vector(DATA_WIDTH * SYSTOLIC_ARRAY_SIZE - 1 downto 0);
     signal memory_write_data_vectorized_from_interconnect : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(DATA_WIDTH - 1 downto 0);
 
-    signal memory_reader_control_signal_in_valid : std_logic;
-    signal memory_reader_control_signal_in : std_logic_vector(MEMORY_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH - 1 downto 0);
-    signal data_in_ready_from_memory_read_fifo : std_logic;
-    signal data_out_valid_from_memory_read_fifo : std_logic;
-    signal data_out_from_memory_read_fifo : std_logic_vector(MEMORY_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH - 1 downto 0);
+    signal data_in_ready_from_fifo_read_address_to_memory_reader : std_logic;
+    signal data_out_valid_from_fifo_read_address_to_memory_reader : std_logic;
+    signal data_out_from_fifo_read_address_to_memory_reader : std_logic_vector(MEMORY_ADDRESS_WIDTH - 1 downto 0);
+    
+    signal data_in_ready_from_fifo_write_address_to_memory_reader : std_logic;
+    signal data_out_valid_from_fifo_write_address_to_memory_reader : std_logic;
+    signal data_out_from_fifo_write_address_to_memory_reader : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
 
     signal mem_read_address_in_ready_from_memory_reader : std_logic;
     signal mem_read_address_out_valid_from_memory_reader : std_logic;
@@ -227,7 +229,6 @@ architecture Behavioral of neural_engine_top is
     signal reg_data_out_valid_from_memory_reader : std_logic;
     signal reg_data_out_from_memory_reader : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(DATA_WIDTH - 1 downto 0);
     signal memory_read_data_in_from_memory_vectorized : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(DATA_WIDTH - 1 downto 0);
-    signal memory_read_control_signals_ready : std_logic;
 
     signal data_in_ready_from_systolic_array_input : std_logic;
     signal data_out_valid_from_systolic_array_input : std_logic;
@@ -256,11 +257,13 @@ architecture Behavioral of neural_engine_top is
     signal data_out_from_systolic_array_output : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(SYSTOLIC_ARRAY_OUTPUT_DATA_WIDTH - 1 downto 0);
     signal data_out_from_systolic_array_output_signed : data_vector_signed(0 to SYSTOLIC_ARRAY_SIZE - 1)(SYSTOLIC_ARRAY_OUTPUT_DATA_WIDTH - 1 downto 0);
 
-    signal accumulator_write_control_signal_in_valid : std_logic;
-    signal accumulator_write_control_signal_in : std_logic_vector(ACCUMULATOR_ADDRESS_WIDTH + ACCUMULATOR_MODE_LENGTH - 1 downto 0);
     signal data_in_ready_from_accumulator_write_fifo : std_logic;
     signal data_out_valid_from_accumulator_write_fifo : std_logic;
-    signal data_out_from_accumulator_write_fifo : std_logic_vector(ACCUMULATOR_ADDRESS_WIDTH + ACCUMULATOR_MODE_LENGTH - 1 downto 0);
+    signal data_out_from_accumulator_write_fifo : std_logic_vector(ACCUMULATOR_ADDRESS_WIDTH - 1 downto 0);
+
+    signal data_in_ready_from_accumulator_mode_fifo : std_logic;
+    signal data_out_valid_from_accumulator_mode_fifo : std_logic;
+    signal data_out_from_accumulator_mode_fifo : std_logic_vector(ACCUMULATOR_MODE_LENGTH - 1 downto 0);
 
     signal data_in_ready_from_accumulator_read_fifo : std_logic;
     signal data_out_valid_from_accumulator_read_fifo : std_logic;
@@ -272,7 +275,6 @@ architecture Behavioral of neural_engine_top is
     signal data_out_valid_from_accumulator : std_logic;
     signal data_in_ready_from_accumulator : std_logic;
     signal data_out_from_accumulator : data_vector_signed(0 to SYSTOLIC_ARRAY_SIZE - 1)(ACCUMULATOR_OUTPUT_DATA_WIDTH - 1 downto 0);
-    signal accumulator_write_control_signals_ready : std_logic;
     signal accumulator_write_back_address_valid_from_accumulator : std_logic;
     signal accumulator_write_back_address_from_accumulator : std_logic_vector(ACCUMULATOR_ADDRESS_WIDTH - 1 downto 0);
 
@@ -293,13 +295,14 @@ architecture Behavioral of neural_engine_top is
     signal bias_reg_data_in_flatten_from_interconnect : std_logic_vector(DATA_WIDTH * SYSTOLIC_ARRAY_SIZE - 1 downto 0);
     signal bias_reg_data_in_vectorized_from_interconnect : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(DATA_WIDTH - 1 downto 0);
 
-    signal resize_control_signal_in_valid : std_logic;
-    signal resize_control_signal_in : std_logic_vector(RESIZE_MODE_LENGTH + REGISTER_ADDRESS_WIDTH - 1 downto 0);
-    signal data_in_ready_from_resize_module_fifo : std_logic;
-    signal data_out_valid_from_resize_module_fifo : std_logic;
-    signal data_out_resize_from_module_fifo : std_logic_vector(RESIZE_MODE_LENGTH + REGISTER_ADDRESS_WIDTH - 1 downto 0);
+    signal data_in_ready_from_resize_module_mode_fifo : std_logic;
+    signal data_out_valid_from_resize_module_mode_fifo : std_logic;
+    signal data_out_resize_from_module_mode_fifo : std_logic_vector(RESIZE_MODE_LENGTH - 1 downto 0);
 
-    signal control_signals_ready_from_resize : std_logic;
+    signal data_in_ready_from_resize_module_write_address_fifo : std_logic;
+    signal data_out_valid_from_resize_module_write_address_fifo : std_logic;
+    signal data_out_resize_from_module_write_address_fifo : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
+
     signal resize_mode_ready_from_resize_module : std_logic;
     signal write_address_in_ready_from_resize_module : std_logic;
     signal data_in_ready_from_resize_module : std_logic;
@@ -319,11 +322,13 @@ architecture Behavioral of neural_engine_top is
     signal reg_data_valid_from_register_writer : std_logic;
     signal reg_data_from_register_writer : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(DATA_WIDTH - 1 downto 0);
 
-    signal register_reader_control_signals_in_valid : std_logic;
-    signal register_reader_control_signals_in : std_logic_vector(REGISTER_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH - 1 downto 0);
-    signal data_in_ready_from_register_reader_fifo : std_logic;
-    signal data_out_valid_from_register_reader_fifo : std_logic;
-    signal data_out_from_register_from_register_reader_fifo : std_logic_vector(REGISTER_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH - 1 downto 0);
+    signal data_in_ready_from_register_reader_read_address_fifo : std_logic;
+    signal data_out_valid_from_register_reader_read_address_fifo : std_logic;
+    signal data_out_from_register_from_register_reader_read_address_fifo : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
+
+    signal data_in_ready_from_register_reader_write_address_fifo : std_logic;
+    signal data_out_valid_from_register_reader_write_address_fifo : std_logic;
+    signal data_out_from_register_from_register_reader_write_address_fifo : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
 
     signal register_reader_control_signals_ready : std_logic;
     signal register_read_address_in_ready_from_register_reader : std_logic;
@@ -442,7 +447,7 @@ begin
             resize_module_mode                        => resize_module_mode_from_decoder
         );
 
-    register_write_address_ready_lines_from_sources <= data_in_ready_from_resize_module_fifo & data_in_ready_from_register_reader_fifo & data_in_ready_from_memory_read_fifo;
+    register_write_address_ready_lines_from_sources <= data_in_ready_from_resize_module_write_address_fifo & data_in_ready_from_register_reader_write_address_fifo & data_in_ready_from_fifo_write_address_to_memory_reader;
 
     pipeline_input_handler : entity work.pipeline_input_handler
         generic map(
@@ -507,7 +512,7 @@ begin
             resize_module_mode                        => resize_module_mode_from_decoder,
 
             memory_read_address_out_valid             => memory_read_address_out_valid_from_pipeline_input_handler,
-            memory_read_address_out_ready             => data_in_ready_from_memory_read_fifo,
+            memory_read_address_out_ready             => data_in_ready_from_fifo_read_address_to_memory_reader,
             memory_read_address_out                   => memory_read_address_out_from_pipeline_input_handler,
             memory_write_address_out_valid            => memory_write_address_out_valid_from_pipeline_input_handler,
             memory_write_address_out_ready            => data_in_ready_from_memory_writer_fifo,
@@ -516,7 +521,7 @@ begin
             reg_write_address_out_ready               => register_write_address_ready_lines_from_sources,
             reg_write_address_out                     => reg_write_address_out_from_pipeline_input_handler,
             reg_read_address_out_valid                => reg_read_address_out_valid_from_pipeline_input_handler,
-            reg_read_address_out_ready                => data_in_ready_from_register_reader_fifo,
+            reg_read_address_out_ready                => data_in_ready_from_register_reader_read_address_fifo,
             reg_read_address_out                      => reg_read_address_out_from_pipeline_input_handler,
             sys_array_bank_address_out_valid          => sys_array_bank_address_out_valid_from_pipeline_input_handler,
             sys_array_bank_address_out_ready          => data_in_ready_from_systolic_array_fifo,
@@ -525,7 +530,7 @@ begin
             accu_address_write_out_ready              => data_in_ready_from_accumulator_write_fifo,
             accu_address_write_out                    => accu_address_write_out_from_pipeline_input_handler,
             accu_mode_out_valid                       => accu_mode_out_valid_from_pipeline_input_handler,
-            accu_mode_out_ready                       => data_in_ready_from_accumulator_write_fifo,
+            accu_mode_out_ready                       => data_in_ready_from_accumulator_mode_fifo,
             accu_mode_out                             => accu_mode_out_from_pipeline_input_handler,
             accu_address_read_out_valid               => accu_address_read_out_valid_from_pipeline_input_handler,
             accu_address_read_out_ready               => data_in_ready_from_accumulator_read_fifo,
@@ -534,7 +539,7 @@ begin
             bias_address_out_ready                    => data_in_ready_from_bias_module_fifo,
             bias_address_out                          => bias_address_out_from_pipeline_input_handler,
             resize_mode_out_valid                     => resize_mode_out_valid_from_pipeline_input_handler,
-            resize_mode_out_ready                     => data_in_ready_from_resize_module_fifo,
+            resize_mode_out_ready                     => data_in_ready_from_resize_module_mode_fifo,
             resize_mode_out                           => resize_mode_out_from_pipeline_input_handler,
             register_write_back_address_valid         => address_writeback_valid_from_bus_interconnect,
             register_write_back_address_ready         => register_write_back_address_ready_from_pipeline_input_handler,
@@ -599,27 +604,42 @@ begin
             write_data_out_ready    => memory_write_data_out_ready,
             write_data_out          => write_data_out_from_register_writer
         );
-    
 
-    memory_reader_control_signal_in_valid <= memory_read_address_out_valid_from_pipeline_input_handler and reg_write_address_out_valid_from_pipeline_input_handler(REGISTER_WRITE_INSTANCE_LOAD_INDEX);
-    memory_reader_control_signal_in <= memory_read_address_out_from_pipeline_input_handler & reg_write_address_out_from_pipeline_input_handler;
 
-    fifo_to_memory_reader_inst : entity work.fifo
+    fifo_read_address_to_memory_reader_inst : entity work.fifo
         generic map(
-            DATA_WIDTH => MEMORY_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH,
+            DATA_WIDTH => MEMORY_ADDRESS_WIDTH,
             FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
         )
         port map(
             clk            => clk,
             rst            => rst,
 
-            data_in_valid  => memory_reader_control_signal_in_valid,
-            data_in_ready  => data_in_ready_from_memory_read_fifo,
-            data_in        => memory_reader_control_signal_in,
+            data_in_valid  => memory_read_address_out_valid_from_pipeline_input_handler,
+            data_in_ready  => data_in_ready_from_fifo_read_address_to_memory_reader,
+            data_in        => memory_read_address_out_from_pipeline_input_handler,
 
-            data_out_valid => data_out_valid_from_memory_read_fifo,
-            data_out_ready => memory_read_control_signals_ready,
-            data_out       => data_out_from_memory_read_fifo
+            data_out_valid => data_out_valid_from_fifo_read_address_to_memory_reader,
+            data_out_ready => mem_read_address_in_ready_from_memory_reader,
+            data_out       => data_out_from_fifo_read_address_to_memory_reader
+        );
+
+    fifo_write_address_to_memory_reader_inst : entity work.fifo
+        generic map(
+            DATA_WIDTH => REGISTER_ADDRESS_WIDTH,
+            FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
+        )
+        port map(
+            clk            => clk,
+            rst            => rst,
+
+            data_in_valid  => reg_write_address_out_valid_from_pipeline_input_handler(REGISTER_WRITE_INSTANCE_LOAD_INDEX),
+            data_in_ready  => data_in_ready_from_fifo_write_address_to_memory_reader,
+            data_in        => reg_write_address_out_from_pipeline_input_handler,
+
+            data_out_valid => data_out_valid_from_fifo_write_address_to_memory_reader,
+            data_out_ready => reg_write_address_in_ready_from_memory_reader,
+            data_out       => data_out_from_fifo_write_address_to_memory_reader
         );
     
 
@@ -627,22 +647,21 @@ begin
     memory_read_address_out <= mem_read_address_out_from_memory_reader;
     memory_read_data_in_from_memory_vectorized <= vectorize(memory_read_data_in, DATA_WIDTH, SYSTOLIC_ARRAY_SIZE);
     memory_read_data_in_ready <= mem_data_in_ready_from_memory_reader;
-    memory_read_control_signals_ready <= mem_read_address_in_ready_from_memory_reader and reg_write_address_in_ready_from_memory_reader;
 
     memory_read_interface_inst : entity work.memory_read_interface
         generic map(
-            READ_ADDRESS_LENGTH => REGISTER_ADDRESS_WIDTH,
-            WRITE_ADDRESS_LENGTH   => MEMORY_ADDRESS_WIDTH,
+            READ_ADDRESS_LENGTH     => REGISTER_ADDRESS_WIDTH,
+            WRITE_ADDRESS_LENGTH    => MEMORY_ADDRESS_WIDTH,
             VECTOR_LENGTH           => SYSTOLIC_ARRAY_SIZE,
             DATA_WIDTH              => DATA_WIDTH
         )
         port map(
-            clk                         => clk,
-            rst                         => rst,
+            clk                     => clk,
+            rst                     => rst,
 
-            read_address_in_valid   => data_out_valid_from_memory_read_fifo,
+            read_address_in_valid   => data_out_valid_from_fifo_read_address_to_memory_reader,
             read_address_in_ready   => mem_read_address_in_ready_from_memory_reader,
-            read_address_in         => data_out_from_memory_read_fifo(MEMORY_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH - 1 downto REGISTER_ADDRESS_WIDTH),
+            read_address_in         => data_out_from_fifo_read_address_to_memory_reader,
 
             read_address_out_valid  => mem_read_address_out_valid_from_memory_reader,
             read_address_out_ready  => memory_read_address_out_ready,
@@ -652,9 +671,9 @@ begin
             data_in_ready           => mem_data_in_ready_from_memory_reader,
             data_in                 => memory_read_data_in_from_memory_vectorized,
 
-            write_address_in_valid  => data_out_valid_from_memory_read_fifo,
+            write_address_in_valid  => data_out_valid_from_fifo_write_address_to_memory_reader,
             write_address_in_ready  => reg_write_address_in_ready_from_memory_reader,
-            write_address_in        => data_out_from_memory_read_fifo(REGISTER_ADDRESS_WIDTH - 1 downto 0),
+            write_address_in        => data_out_from_fifo_write_address_to_memory_reader,
             
             write_address_out_valid => reg_write_address_out_valid_from_memory_reader,
             write_address_out_ready => reg_address_in_ready_lines_from_register_writer(REGISTER_WRITE_INSTANCE_LOAD_INDEX),
@@ -759,26 +778,41 @@ begin
             data_out       => data_out_from_systolic_array_output
         );
 
-    
-    accumulator_write_control_signal_in_valid <= accu_address_write_out_valid_from_pipeline_input_handler and accu_mode_out_valid_from_pipeline_input_handler;
-    accumulator_write_control_signal_in <= accu_address_write_out_from_pipeline_input_handler(ACCUMULATOR_ADDRESS_WIDTH - 1 downto 0) & accu_mode_out_from_pipeline_input_handler;
 
     fifo_to_vector_accumulator_write_inst : entity work.fifo
         generic map(
-            DATA_WIDTH => ACCUMULATOR_ADDRESS_WIDTH + ACCUMULATOR_MODE_LENGTH,
+            DATA_WIDTH => ACCUMULATOR_ADDRESS_WIDTH,
             FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
         )
         port map(
             clk            => clk,
             rst            => rst,
 
-            data_in_valid  => accumulator_write_control_signal_in_valid,
+            data_in_valid  => accu_address_write_out_valid_from_pipeline_input_handler,
             data_in_ready  => data_in_ready_from_accumulator_write_fifo,
-            data_in        => accumulator_write_control_signal_in,
+            data_in        => accu_address_write_out_from_pipeline_input_handler(ACCUMULATOR_ADDRESS_WIDTH - 1 downto 0),
 
             data_out_valid => data_out_valid_from_accumulator_write_fifo,
-            data_out_ready => accumulator_write_control_signals_ready,
+            data_out_ready => accumulator_write_address_ready_from_accumulator,
             data_out       => data_out_from_accumulator_write_fifo
+        );
+
+    fifo_to_vector_accumulator_mode_inst : entity work.fifo
+        generic map(
+            DATA_WIDTH => ACCUMULATOR_MODE_LENGTH,
+            FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
+        )
+        port map(
+            clk            => clk,
+            rst            => rst,
+
+            data_in_valid  => accu_mode_out_valid_from_pipeline_input_handler,
+            data_in_ready  => data_in_ready_from_accumulator_mode_fifo,
+            data_in        => accu_mode_out_from_pipeline_input_handler,
+
+            data_out_valid => data_out_valid_from_accumulator_mode_fifo,
+            data_out_ready => accumulator_mode_ready_from_accumulator,
+            data_out       => data_out_from_accumulator_mode_fifo
         );
     
     fifo_to_vector_accumulator_read_inst : entity work.fifo
@@ -798,8 +832,6 @@ begin
             data_out_ready => accumulator_read_address_ready_from_accumulator,
             data_out       => data_out_from_accumulator_read_fifo
         );
-    
-    accumulator_write_control_signals_ready <= accumulator_write_address_ready_from_accumulator and accumulator_mode_ready_from_accumulator;
 
     process (data_out_from_systolic_array_output) begin
         for i in 0 to SYSTOLIC_ARRAY_SIZE - 1 loop
@@ -819,15 +851,15 @@ begin
         port map(
             clk                                  => clk,
             rst                                  => rst,
-            mode_valid                           => data_out_valid_from_accumulator_write_fifo,
+            mode_valid                           => data_out_valid_from_accumulator_mode_fifo,
             mode_ready                           => accumulator_mode_ready_from_accumulator,
-            mode                                 => data_out_from_accumulator_write_fifo(ACCUMULATOR_MODE_LENGTH - 1 downto 0),
+            mode                                 => data_out_from_accumulator_mode_fifo,
             data_in_valid                        => data_out_valid_from_systolic_array_output,
             data_in_ready                        => data_in_ready_from_accumulator,
             data_in                              => data_out_from_systolic_array_output_signed,
             accumulator_write_address_valid      => data_out_valid_from_accumulator_write_fifo,
             accumulator_write_address_ready      => accumulator_write_address_ready_from_accumulator,
-            accumulator_write_address            => data_out_from_accumulator_write_fifo(ACCUMULATOR_ADDRESS_WIDTH + ACCUMULATOR_MODE_LENGTH - 1 downto ACCUMULATOR_MODE_LENGTH),
+            accumulator_write_address            => data_out_from_accumulator_write_fifo,
             accumulator_read_address_valid       => data_out_valid_from_accumulator_read_fifo,
             accumulator_read_address_ready       => accumulator_read_address_ready_from_accumulator,
             accumulator_read_address             => data_out_from_accumulator_read_fifo,
@@ -895,26 +927,42 @@ begin
             data_out_ready               => data_in_ready_from_resize_module,
             data_out                     => data_out_from_bias_module
         );
-    
-    resize_control_signal_in_valid <= resize_mode_out_valid_from_pipeline_input_handler and reg_write_address_out_valid_from_pipeline_input_handler(REGISTER_WRITE_INSTANCE_BIAS_QUANT_INDEX);
-    resize_control_signal_in <= resize_mode_out_from_pipeline_input_handler & reg_write_address_out_from_pipeline_input_handler;
 
-    fifo_to_vector_resize_module_inst : entity work.fifo
+
+    fifo_to_vector_resize_module_mode_inst : entity work.fifo
         generic map(
-            DATA_WIDTH => RESIZE_MODE_LENGTH + REGISTER_ADDRESS_WIDTH,
+            DATA_WIDTH => RESIZE_MODE_LENGTH,
             FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
         )
         port map(
             clk            => clk,
             rst            => rst,
 
-            data_in_valid  => resize_control_signal_in_valid,
-            data_in_ready  => data_in_ready_from_resize_module_fifo,
-            data_in        => resize_control_signal_in,
+            data_in_valid  => resize_mode_out_valid_from_pipeline_input_handler,
+            data_in_ready  => data_in_ready_from_resize_module_mode_fifo,
+            data_in        => resize_mode_out_from_pipeline_input_handler,
 
-            data_out_valid => data_out_valid_from_resize_module_fifo,
-            data_out_ready => control_signals_ready_from_resize,
-            data_out       => data_out_resize_from_module_fifo
+            data_out_valid => data_out_valid_from_resize_module_mode_fifo,
+            data_out_ready => resize_mode_ready_from_resize_module,
+            data_out       => data_out_resize_from_module_mode_fifo
+        );
+
+    fifo_to_vector_resize_module_write_address_inst : entity work.fifo
+        generic map(
+            DATA_WIDTH => REGISTER_ADDRESS_WIDTH,
+            FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
+        )
+        port map(
+            clk            => clk,
+            rst            => rst,
+
+            data_in_valid  => reg_write_address_out_valid_from_pipeline_input_handler(REGISTER_WRITE_INSTANCE_BIAS_QUANT_INDEX),
+            data_in_ready  => data_in_ready_from_resize_module_write_address_fifo,
+            data_in        => reg_write_address_out_from_pipeline_input_handler,
+
+            data_out_valid => data_out_valid_from_resize_module_write_address_fifo,
+            data_out_ready => write_address_in_ready_from_resize_module,
+            data_out       => data_out_resize_from_module_write_address_fifo
         );
     
 
@@ -924,8 +972,6 @@ begin
             data_out_from_bias_module_not_signed(i) <= std_logic_vector(data_out_from_bias_module(i));
         end loop;
     end process;
-
-    control_signals_ready_from_resize <= resize_mode_ready_from_resize_module and write_address_in_ready_from_resize_module;
 
     vector_resize_module_inst : entity work.vector_resize_module
         generic map(
@@ -938,12 +984,12 @@ begin
         port map(
             clk                     => clk,
             rst                     => rst,
-            resize_mode_valid       => data_out_valid_from_resize_module_fifo,
+            resize_mode_valid       => data_out_valid_from_resize_module_mode_fifo,
             resize_mode_ready       => resize_mode_ready_from_resize_module,
-            resize_mode             => data_out_resize_from_module_fifo(RESIZE_MODE_LENGTH + REGISTER_ADDRESS_WIDTH - 1 downto REGISTER_ADDRESS_WIDTH),
-            write_address_in_valid  => data_out_valid_from_resize_module_fifo,
+            resize_mode             => data_out_resize_from_module_mode_fifo,
+            write_address_in_valid  => data_out_valid_from_resize_module_write_address_fifo,
             write_address_in_ready  => write_address_in_ready_from_resize_module,
-            write_address_in        => data_out_resize_from_module_fifo(REGISTER_ADDRESS_WIDTH - 1 downto 0),
+            write_address_in        => data_out_resize_from_module_write_address_fifo,
             data_in_valid           => data_out_valid_from_bias_module,
             data_in_ready           => data_in_ready_from_resize_module,
             data_in                 => data_out_from_bias_module_not_signed,
@@ -1002,29 +1048,42 @@ begin
             reg_data                   => reg_data_from_register_writer
         );
 
-    register_reader_control_signals_in_valid <= reg_read_address_out_valid_from_pipeline_input_handler and reg_write_address_out_valid_from_pipeline_input_handler(REGISTER_WRITE_INSTANCE_MOV_INDEX);
-    register_reader_control_signals_in <= reg_read_address_out_from_pipeline_input_handler & reg_write_address_out_from_pipeline_input_handler;
-
-    fifo_to_register_reader : entity work.fifo
+    fifo_read_address_to_register_reader : entity work.fifo
         generic map (
-            DATA_WIDTH => REGISTER_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH, -- read address, write address
+            DATA_WIDTH => REGISTER_ADDRESS_WIDTH,
             FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
         )
         port map (
             clk            => clk,
             rst            => rst,
 
-            data_in_valid  => register_reader_control_signals_in_valid,
-            data_in_ready  => data_in_ready_from_register_reader_fifo,
-            data_in        => register_reader_control_signals_in,
+            data_in_valid  => reg_read_address_out_valid_from_pipeline_input_handler,
+            data_in_ready  => data_in_ready_from_register_reader_read_address_fifo,
+            data_in        => reg_read_address_out_from_pipeline_input_handler,
 
-            data_out_valid => data_out_valid_from_register_reader_fifo,
-            data_out_ready => register_reader_control_signals_ready,
-            data_out       => data_out_from_register_from_register_reader_fifo
+            data_out_valid => data_out_valid_from_register_reader_read_address_fifo,
+            data_out_ready => register_read_address_in_ready_from_register_reader,
+            data_out       => data_out_from_register_from_register_reader_read_address_fifo
         );
-    
-    register_reader_control_signals_ready <= register_read_address_in_ready_from_register_reader and register_write_address_in_ready_from_register_reader;
-    
+
+    fifo_write_address_to_register_reader : entity work.fifo
+        generic map (
+            DATA_WIDTH => REGISTER_ADDRESS_WIDTH,
+            FIFO_DEPTH => CONTROL_SIGNAL_FIFO_DEPTH
+        )
+        port map (
+            clk            => clk,
+            rst            => rst,
+
+            data_in_valid  => reg_write_address_out_valid_from_pipeline_input_handler(REGISTER_WRITE_INSTANCE_MOV_INDEX),
+            data_in_ready  => data_in_ready_from_register_reader_write_address_fifo,
+            data_in        => reg_write_address_out_from_pipeline_input_handler,
+
+            data_out_valid => data_out_valid_from_register_reader_write_address_fifo,
+            data_out_ready => register_write_address_in_ready_from_register_reader,
+            data_out       => data_out_from_register_from_register_reader_write_address_fifo
+        );
+
     register_reader_inst : entity work.memory_read_interface
         generic map(
             WRITE_ADDRESS_LENGTH    => REGISTER_ADDRESS_WIDTH,
@@ -1036,21 +1095,21 @@ begin
             clk                        => clk,
             rst                        => rst,
 
-            read_address_in_valid  => data_out_valid_from_register_reader_fifo,
+            read_address_in_valid  => data_out_valid_from_register_reader_read_address_fifo,
             read_address_in_ready  => register_read_address_in_ready_from_register_reader,
-            read_address_in        => data_out_from_register_from_register_reader_fifo(REGISTER_ADDRESS_WIDTH + REGISTER_ADDRESS_WIDTH - 1 downto REGISTER_ADDRESS_WIDTH),
+            read_address_in        => data_out_from_register_from_register_reader_read_address_fifo,
 
             read_address_out_valid => register_read_address_out_valid_from_register_reader,
             read_address_out_ready => address_read_ready_from_bus_interconnect,
             read_address_out       => register_read_address_out_from_register_reader,
 
-            write_address_in_valid => data_out_valid_from_register_reader_fifo,
+            write_address_in_valid => data_out_valid_from_register_reader_write_address_fifo,
             write_address_in_ready => register_write_address_in_ready_from_register_reader,
-            write_address_in => data_out_from_register_from_register_reader_fifo(REGISTER_ADDRESS_WIDTH - 1 downto 0),
+            write_address_in       => data_out_from_register_from_register_reader_write_address_fifo,
 
             write_address_out_valid => register_write_address_out_valid_from_register_reader,
             write_address_out_ready => reg_address_in_ready_lines_from_register_writer(REGISTER_WRITE_INSTANCE_MOV_INDEX),
-            write_address_out => register_write_address_out_from_register_reader,
+            write_address_out       => register_write_address_out_from_register_reader,
 
             data_in_valid     => data_read_valid_from_bus_interconnect,
             data_in_ready     => register_data_in_ready_from_register_reader,

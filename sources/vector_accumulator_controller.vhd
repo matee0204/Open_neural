@@ -85,19 +85,24 @@ architecture Behavioral of vector_accumulator_controller is
     signal selcted_data : data_vector(0 to VECTOR_LENGTH - 1)(ACCUMULATOR_DATA_WIDTH - 1 downto 0);
     signal accumulator_address_d : std_logic_vector(ACCUMULATOR_ADDRESS_WIDTH - 1 downto 0);
     signal is_there_control_without_data : std_logic;
+    signal control_signal_valids : std_logic_vector(1 downto 0);
+    signal all_control_signal_valid : std_logic;
 begin
     
+    control_signal_valids <= mode_valid & accumulator_write_address_in_valid;
+    all_control_signal_valid <= and control_signal_valids;
+
     accumulator_read_address_ready <= data_out_ready;
     read_en <= data_out_ready;
     data_out <= selcted_data;
-    is_there_control_without_data <= accumulator_write_address_in_valid and not data_in_valid;
-    accumulator_write_address_in_ready <= not is_there_control_without_data and
-                                          not (mode_valid xor accumulator_write_address_in_valid) and
-                                          accumulator_write_back_address_ready and
-                                          not rst;
-    mode_ready <= not is_there_control_without_data and
-                  not (mode_valid xor accumulator_write_address_in_valid) and
-                  not rst;
+    is_there_control_without_data <= all_control_signal_valid and not data_in_valid;
+    accumulator_write_address_in_ready <= not is_there_control_without_data
+                                          and not (accumulator_write_address_in_valid and not all_control_signal_valid)
+                                          and accumulator_write_back_address_ready
+                                          and not rst;
+    mode_ready <= not is_there_control_without_data
+                  and not (mode_valid and not all_control_signal_valid)
+                  and not rst;
     data_in_ready <= accumulator_write_back_address_ready and
                      not rst;
 

@@ -36,7 +36,7 @@ entity scoreboard_counter_module is
     generic (
         NUM_OF_REGISTERS : natural := 128;
         ADDRESS_LENGTH : natural := 16;
-        COUNTER_SIZE : natural := 3; 
+        COUNTER_SIZE : natural := 4
     );
     port (
         clk : in std_logic;
@@ -81,12 +81,13 @@ begin
             scoreboard_counter <= (others => (others => '0'));
         else
             if rising_edge(clk) then
-                scoreboard_element := scoreboard_counter(to_integer(unsigned(dst_address)));
                 if dst_address_valid = '1' then
+                    scoreboard_element := scoreboard_counter(to_integer(unsigned(dst_address)));
                     scoreboard_counter(to_integer(unsigned(dst_address))) <= std_logic_vector(unsigned(scoreboard_element) - to_unsigned(1, COUNTER_SIZE));
                 end if;
-                if write_address_valid = '1' and scoreboard_write_out = '0' and pipeline_ready = '1' then
-                    scoreboard_counter(to_integer(unsigned(dst_address))) <= std_logic_vector(unsigned(scoreboard_element) + to_unsigned(1, COUNTER_SIZE));
+                if write_address_valid = '1' and pipeline_ready = '1' then
+                    scoreboard_element := scoreboard_counter(to_integer(unsigned(write_address)));
+                    scoreboard_counter(to_integer(unsigned(write_address))) <= std_logic_vector(unsigned(scoreboard_element) + to_unsigned(1, COUNTER_SIZE));
                 end if;
             end if;
         end if;

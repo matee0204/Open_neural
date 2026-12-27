@@ -248,7 +248,8 @@ begin
     pipeline_start_en <= address_in_ready_from_vector_register_input_address_mapper_vector_register_read and
                          address_in_ready_from_vector_register_input_address_mapper_bias_read and
                          accumulator_read_address_ready_from_accumulator_scoreboard and
-                         address_in_ready_from_vector_register_input_address_mapper_write;
+                         address_in_ready_from_vector_register_input_address_mapper_write and
+                         systolic_array_read_address_ready_from_systolic_array_bank_scoreboard;
 
     vector_register_scoreboard_inst : entity work.scoreboard_module
         generic map (
@@ -396,11 +397,11 @@ begin
             address_in        => register_write_address_in,
             
             address_out_valid => address_out_valid_from_systolic_array_bank_input_address_mapper_write,
-            address_out_ready => write_address_ready_from_systolic_array_bank_scoreboard,
+            address_out_ready => '1', -- There is no need to use write_address_ready_from_systolic_array_bank_scoreboard because the write path is handled by the vector_register_scoreboard_inst,
             address_out       => address_out_from_systolic_array_bank_input_address_mapper_write
         );
 
-    selected_bank_from_systolic_array_bank_input_address_mapper_write <= address_out_from_systolic_array_bank_input_address_mapper_write(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE) downto clog2(SYSTOLIC_ARRAY_SIZE));
+    selected_bank_from_systolic_array_bank_input_address_mapper_write <= address_out_from_systolic_array_bank_input_address_mapper_write(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE) - 1 downto clog2(SYSTOLIC_ARRAY_SIZE));
     
     systolic_array_selected_weight_bank_in_ready <= systolic_array_read_address_ready_from_systolic_array_bank_scoreboard;
 
@@ -447,13 +448,13 @@ begin
             address_out       => address_out_from_systolic_array_bank_input_address_mapper_vector_write_back
         );
 
-    selected_bank_from_systolic_array_bank_input_address_mapper_vector_write_back <= address_out_from_systolic_array_bank_input_address_mapper_vector_write_back(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE) downto clog2(SYSTOLIC_ARRAY_SIZE));
+    selected_bank_from_systolic_array_bank_input_address_mapper_vector_write_back <= address_out_from_systolic_array_bank_input_address_mapper_vector_write_back(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE) - 1 downto clog2(SYSTOLIC_ARRAY_SIZE));
 
     systolic_array_bank_scoreboard_inst : entity work.scoreboard_counter_module
         generic map(
             NUM_OF_REGISTERS => NUM_OF_SYSTOLIC_ARRAY_BANKS,
             ADDRESS_LENGTH   => clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS),
-            COUNTER_SIZE => clog2(SYSTOLIC_ARRAY_SIZE)
+            COUNTER_SIZE => clog2(SYSTOLIC_ARRAY_SIZE) + 1
         )
         port map(
             clk                 => clk,

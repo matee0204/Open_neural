@@ -79,12 +79,24 @@ architecture Behavioral of memory_read_interface is
     signal pipeline_write_en : std_logic;
     signal pipeline_read_en : std_logic;
     signal read_in_progress : std_logic;
+    signal address_in_valids : std_logic_vector(1 downto 0);
+    signal all_address_valid : std_logic;
 begin
+
+    address_in_valids <= read_address_in_valid & write_address_in_valid;
+    all_address_valid <= and address_in_valids;
 
     pipeline_write_en <= write_address_out_ready and data_out_ready;
     pipeline_read_en <= read_address_out_ready;
-    read_address_in_ready <= pipeline_read_en and not read_in_progress and not rst;
-    write_address_in_ready <= pipeline_write_en and not read_in_progress and not rst;
+
+    read_address_in_ready <= pipeline_read_en
+                             and not read_in_progress
+                             and not (read_address_in_valid and not all_address_valid)
+                             and not rst;
+    write_address_in_ready <= pipeline_write_en
+                              and not read_in_progress
+                              and not (write_address_in_valid and not all_address_valid)
+                              and not rst;
     data_in_ready <= pipeline_write_en and not rst;
 
     read_address_out <= read_address_d;
@@ -126,7 +138,7 @@ begin
         else
             if rising_edge(clk) then
                 if pipeline_read_en = '1' then
-                    read_address_valid_d <= read_address_in_valid and not read_in_progress;
+                    read_address_valid_d <= read_address_in_valid and not read_in_progress and all_address_valid;
                 else
                     read_address_valid_d <= read_address_valid_d;
                 end if;
@@ -146,7 +158,7 @@ begin
                 if pipeline_write_en = '1' then
                     data_valid_d <= data_in_valid;
                     if read_in_progress = '0' then
-                        write_address_valid_d <= write_address_in_valid;
+                        write_address_valid_d <= write_address_in_valid and all_address_valid;
                     else
                         write_address_valid_d <= write_address_valid_d;
                     end if;
@@ -165,7 +177,7 @@ begin
             if rising_edge(clk) then
                 if data_in_valid = '1' and pipeline_write_en = '1' then
                     read_in_progress <= '0';
-                elsif read_address_in_valid = '1' and pipeline_read_en = '1' then
+                elsif read_address_in_valid = '1' and pipeline_read_en = '1' and all_address_valid = '1' then
                     read_in_progress <= '1';
                 else
                     read_in_progress <= read_in_progress;

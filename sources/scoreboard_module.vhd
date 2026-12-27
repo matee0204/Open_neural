@@ -80,7 +80,7 @@ begin
                 if dst_address_valid = '1' then
                     scoreboard(to_integer(unsigned(dst_address))) <= '0';
                 end if;
-                if write_address_valid = '1' and scoreboard_write_out = '0' and pipeline_ready = '1' then
+                if write_address_valid = '1' and pipeline_ready = '1' then
                     scoreboard(to_integer(unsigned(write_address))) <= '1';
                 end if;
             end if;
