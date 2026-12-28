@@ -62,6 +62,10 @@ entity systolic_array is
         selected_weight_bank_valid : in std_logic;
         selected_weight_bank_ready : out std_logic;
         selected_weight_bank : in std_logic_vector(clog2(WEIGHT_REGISTER_DEPTH) - 1 downto 0);
+
+        selected_weight_bank_finished_valid : out std_logic;
+        selected_weight_bank_finished_ready : in std_logic;
+        selected_weight_bank_finished : out std_logic_vector(clog2(WEIGHT_REGISTER_DEPTH) - 1 downto 0);
         
         data_in_valid : in std_logic;
         data_in_ready : out std_logic;
@@ -87,41 +91,45 @@ begin
             WEIGHT_REGISTER_DEPTH => WEIGHT_REGISTER_DEPTH
         )
         port map(
-            clk                            => clk,
-            rst                            => rst,
+            clk                                 => clk,
+            rst                                 => rst,
 
-            pipeline_en                    => systolic_array_enable,
+            pipeline_en                         => systolic_array_enable,
 
-            weight_col_read_address_valid  => weight_col_read_address_valid,
-            weight_col_read_address_ready  => weight_col_read_address_ready,
-            weight_col_read_address        => weight_col_read_address,
+            weight_col_read_address_valid       => weight_col_read_address_valid,
+            weight_col_read_address_ready       => weight_col_read_address_ready,
+            weight_col_read_address             => weight_col_read_address,
 
-            weight_col_write_address_valid => weight_col_write_address_valid,
-            weight_col_write_address_ready => weight_col_write_address_ready,
-            weight_col_write_address       => weight_col_write_address,
+            weight_col_write_address_valid      => weight_col_write_address_valid,
+            weight_col_write_address_ready      => weight_col_write_address_ready,
+            weight_col_write_address            => weight_col_write_address,
 
-            weight_col_address_valid_out   => weight_col_address_valid_out_from_controller,
-            weight_col_address_ready_in    => '1',
-            weight_col_address_out         => weight_col_address_out_from_controller,
-            weight_write_en_out            => weight_write_en_out_from_controller,
+            weight_col_address_valid_out        => weight_col_address_valid_out_from_controller,
+            weight_col_address_ready_in         => '1',
+            weight_col_address_out              => weight_col_address_out_from_controller,
+            weight_write_en_out                 => weight_write_en_out_from_controller,
 
-            weight_in_valid                => weight_in_valid,
-            weight_in_ready                => weight_in_ready,
-        
-            weight_out_valid               => weight_out_valid,
-            weight_out_ready               => weight_out_ready,
+            weight_in_valid                     => weight_in_valid,
+            weight_in_ready                     => weight_in_ready,
 
-            selected_weight_bank_valid     => selected_weight_bank_valid,
-            selected_weight_bank_ready     => selected_weight_bank_ready,
-            selected_weight_bank           => selected_weight_bank,
+            weight_out_valid                    => weight_out_valid,
+            weight_out_ready                    => weight_out_ready,
 
-            selected_weight_bank_out       => selected_weight_address_from_controller,
-            
-            data_in_valid                  => data_in_valid,
-            data_in_ready                  => data_in_ready,
+            selected_weight_bank_valid          => selected_weight_bank_valid,
+            selected_weight_bank_ready          => selected_weight_bank_ready,
+            selected_weight_bank                => selected_weight_bank,
 
-            result_out_valid               => result_out_valid,
-            result_out_ready               => result_out_ready
+            selected_weight_bank_out            => selected_weight_address_from_controller,
+
+            selected_weight_bank_finished_valid => selected_weight_bank_finished_valid,
+            selected_weight_bank_finished_ready => selected_weight_bank_finished_ready,
+            selected_weight_bank_finished       => selected_weight_bank_finished,
+
+            data_in_valid                       => data_in_valid,
+            data_in_ready                       => data_in_ready,
+
+            result_out_valid                    => result_out_valid,
+            result_out_ready                    => result_out_ready
         );
     
 

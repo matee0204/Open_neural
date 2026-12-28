@@ -196,6 +196,7 @@ architecture Behavioral of neural_engine_top is
     signal resize_mode_out_from_pipeline_input_handler : std_logic_vector(RESIZE_MODE_LENGTH - 1 downto 0);
     signal register_write_back_address_ready_from_pipeline_input_handler : std_logic;
     signal accumulator_write_back_address_ready_from_pipeline_input_handler : std_logic;
+    signal finished_systolic_array_bank_address_ready_from_pipeline_input_handler : std_logic;
 
     signal data_in_ready_from_memory_writer_fifo : std_logic;
     signal data_out_valid_from_memory_writer_fifo : std_logic;
@@ -246,6 +247,8 @@ architecture Behavioral of neural_engine_top is
     signal weight_col_write_address_ready_from_sys_array : std_logic;
     signal weight_in_ready_from_sys_array : std_logic;
     signal selected_weight_bank_ready_from_sys_array : std_logic;
+    signal selected_weight_bank_finished_valid_from_sys_array : std_logic;
+    signal selected_weight_bank_finished_from_sys_array : std_logic_vector(clog2(SYSTOLIC_ARRAY_WEIGHT_REGISTER_DEPTH) - 1 downto 0);
     signal data_in_ready_from_sys_array : std_logic;
     signal result_out_valid_from_sys_array : std_logic;
     signal result_out_from_sys_array : data_vector(0 to SYSTOLIC_ARRAY_SIZE - 1)(SYSTOLIC_ARRAY_OUTPUT_DATA_WIDTH - 1 downto 0);
@@ -330,7 +333,6 @@ architecture Behavioral of neural_engine_top is
     signal data_out_valid_from_register_reader_write_address_fifo : std_logic;
     signal data_out_from_register_from_register_reader_write_address_fifo : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
 
-    signal register_reader_control_signals_ready : std_logic;
     signal register_read_address_in_ready_from_register_reader : std_logic;
     signal register_read_address_out_valid_from_register_reader : std_logic;
     signal register_read_address_out_from_register_reader : std_logic_vector(REGISTER_ADDRESS_WIDTH - 1 downto 0);
@@ -475,80 +477,84 @@ begin
             RESIZE_MODE_LENGTH                     => RESIZE_MODE_LENGTH
         )
         port map(
-            clk                                       => clk,
-            rst                                       => rst,
-            opcode_in_valid                           => opcode_valid_from_decoder,
-            opcode_in_ready                           => opcode_in_ready_from_pipeline_input_handler,
-            opcode_in                                 => opcode_out_from_decoder,
-            memory_read_address_valid                 => memory_read_address_valid_from_decoder,
-            memory_read_address_ready                 => memory_read_address_ready_from_pipeline_input_handler,
-            memory_read_address                       => memory_read_address_from_decoder,
-            memory_write_address_valid                => memory_write_address_valid_from_decoder,
-            memory_write_address_ready                => memory_write_address_ready_from_pipeline_input_handler,
-            memory_write_address                      => memory_write_address_from_decoder,
-            register_read_address_valid               => register_read_address_valid_from_decoder,
-            register_read_address_ready               => register_read_address_ready_from_pipeline_input_handler,
-            register_read_address                     => register_read_address_from_decoder,
-            register_write_address_valid              => register_write_address_valid_from_decoder,
-            register_write_address_ready              => register_write_address_ready_from_pipeline_input_handler,
-            register_write_address                    => register_write_address_from_decoder,
-            systolic_array_selected_weight_bank_valid => systolic_array_selected_weight_bank_valid_from_decoder,
-            systolic_array_selected_weight_bank_ready => systolic_array_selected_weight_bank_ready_from_pipeline_input_handler,
-            systolic_array_selected_weight_bank       => systolic_array_selected_weight_bank_from_decoder,
-            selected_accumulator_bank_write_valid     => selected_accumulator_bank_write_valid_from_decoder,
-            selected_accumulator_bank_write_ready     => selected_accumulator_bank_write_ready_from_pipeline_input_handler,
-            selected_accumulator_bank_write           => selected_accumulator_bank_write_from_decoder,
-            accumulator_mode_valid                    => accumulator_mode_valid_from_decoder,
-            accumulator_mode_ready                    => accumulator_mode_ready_from_pipeline_input_handler,
-            accumulator_mode                          => accumulator_mode_from_decoder,
-            selected_accumulator_bank_read_valid      => selected_accumulator_bank_read_valid_from_decoder,
-            selected_accumulator_bank_read_ready      => selected_accumulator_bank_read_ready_from_pipeline_input_handler,
-            selected_accumulator_bank_read            => selected_accumulator_bank_read_from_decoder,
-            selected_bias_bank_valid                  => selected_bias_bank_valid_from_decoder,
-            selected_bias_bank_ready                  => selected_bias_bank_ready_from_pipeline_input_handler,
-            selected_bias_bank                        => selected_bias_bank_from_decoder,
-            resize_module_mode_valid                  => resize_module_mode_valid_from_decoder,
-            resize_module_mode_ready                  => resize_module_mode_ready_from_pipeline_input_handler,
-            resize_module_mode                        => resize_module_mode_from_decoder,
+            clk                                         => clk,
+            rst                                         => rst,
+            opcode_in_valid                             => opcode_valid_from_decoder,
+            opcode_in_ready                             => opcode_in_ready_from_pipeline_input_handler,
+            opcode_in                                   => opcode_out_from_decoder,
+            memory_read_address_valid                   => memory_read_address_valid_from_decoder,
+            memory_read_address_ready                   => memory_read_address_ready_from_pipeline_input_handler,
+            memory_read_address                         => memory_read_address_from_decoder,
+            memory_write_address_valid                  => memory_write_address_valid_from_decoder,
+            memory_write_address_ready                  => memory_write_address_ready_from_pipeline_input_handler,
+            memory_write_address                        => memory_write_address_from_decoder,
+            register_read_address_valid                 => register_read_address_valid_from_decoder,
+            register_read_address_ready                 => register_read_address_ready_from_pipeline_input_handler,
+            register_read_address                       => register_read_address_from_decoder,
+            register_write_address_valid                => register_write_address_valid_from_decoder,
+            register_write_address_ready                => register_write_address_ready_from_pipeline_input_handler,
+            register_write_address                      => register_write_address_from_decoder,
+            systolic_array_selected_weight_bank_valid   => systolic_array_selected_weight_bank_valid_from_decoder,
+            systolic_array_selected_weight_bank_ready   => systolic_array_selected_weight_bank_ready_from_pipeline_input_handler,
+            systolic_array_selected_weight_bank         => systolic_array_selected_weight_bank_from_decoder,
+            selected_accumulator_bank_write_valid       => selected_accumulator_bank_write_valid_from_decoder,
+            selected_accumulator_bank_write_ready       => selected_accumulator_bank_write_ready_from_pipeline_input_handler,
+            selected_accumulator_bank_write             => selected_accumulator_bank_write_from_decoder,
+            accumulator_mode_valid                      => accumulator_mode_valid_from_decoder,
+            accumulator_mode_ready                      => accumulator_mode_ready_from_pipeline_input_handler,
+            accumulator_mode                            => accumulator_mode_from_decoder,
+            selected_accumulator_bank_read_valid        => selected_accumulator_bank_read_valid_from_decoder,
+            selected_accumulator_bank_read_ready        => selected_accumulator_bank_read_ready_from_pipeline_input_handler,
+            selected_accumulator_bank_read              => selected_accumulator_bank_read_from_decoder,
+            selected_bias_bank_valid                    => selected_bias_bank_valid_from_decoder,
+            selected_bias_bank_ready                    => selected_bias_bank_ready_from_pipeline_input_handler,
+            selected_bias_bank                          => selected_bias_bank_from_decoder,
+            resize_module_mode_valid                    => resize_module_mode_valid_from_decoder,
+            resize_module_mode_ready                    => resize_module_mode_ready_from_pipeline_input_handler,
+            resize_module_mode                          => resize_module_mode_from_decoder,
 
-            memory_read_address_out_valid             => memory_read_address_out_valid_from_pipeline_input_handler,
-            memory_read_address_out_ready             => data_in_ready_from_fifo_read_address_to_memory_reader,
-            memory_read_address_out                   => memory_read_address_out_from_pipeline_input_handler,
-            memory_write_address_out_valid            => memory_write_address_out_valid_from_pipeline_input_handler,
-            memory_write_address_out_ready            => data_in_ready_from_memory_writer_fifo,
-            memory_write_address_out                  => memory_write_address_out_from_pipeline_input_handler,
-            reg_write_address_out_valid               => reg_write_address_out_valid_from_pipeline_input_handler,
-            reg_write_address_out_ready               => register_write_address_ready_lines_from_sources,
-            reg_write_address_out                     => reg_write_address_out_from_pipeline_input_handler,
-            reg_read_address_out_valid                => reg_read_address_out_valid_from_pipeline_input_handler,
-            reg_read_address_out_ready                => data_in_ready_from_register_reader_read_address_fifo,
-            reg_read_address_out                      => reg_read_address_out_from_pipeline_input_handler,
-            sys_array_bank_address_out_valid          => sys_array_bank_address_out_valid_from_pipeline_input_handler,
-            sys_array_bank_address_out_ready          => data_in_ready_from_systolic_array_fifo,
-            sys_array_bank_address_out                => sys_array_bank_address_out_from_pipeline_input_handler,
-            accu_address_write_out_valid              => accu_address_write_out_valid_from_pipeline_input_handler,
-            accu_address_write_out_ready              => data_in_ready_from_accumulator_write_fifo,
-            accu_address_write_out                    => accu_address_write_out_from_pipeline_input_handler,
-            accu_mode_out_valid                       => accu_mode_out_valid_from_pipeline_input_handler,
-            accu_mode_out_ready                       => data_in_ready_from_accumulator_mode_fifo,
-            accu_mode_out                             => accu_mode_out_from_pipeline_input_handler,
-            accu_address_read_out_valid               => accu_address_read_out_valid_from_pipeline_input_handler,
-            accu_address_read_out_ready               => data_in_ready_from_accumulator_read_fifo,
-            accu_address_read_out                     => accu_address_read_out_from_pipeline_input_handler,
-            bias_address_out_valid                    => bias_address_out_valid_from_pipeline_input_handler,
-            bias_address_out_ready                    => data_in_ready_from_bias_module_fifo,
-            bias_address_out                          => bias_address_out_from_pipeline_input_handler,
-            resize_mode_out_valid                     => resize_mode_out_valid_from_pipeline_input_handler,
-            resize_mode_out_ready                     => data_in_ready_from_resize_module_mode_fifo,
-            resize_mode_out                           => resize_mode_out_from_pipeline_input_handler,
-            register_write_back_address_valid         => address_writeback_valid_from_bus_interconnect,
-            register_write_back_address_ready         => register_write_back_address_ready_from_pipeline_input_handler,
-            register_write_back_address               => address_writeback_from_bus_interconnect,
-            register_write_back_ready                 => address_write_ready_from_bus_interconnect,
-            accumulator_write_back_address_valid      => accumulator_write_back_address_valid_from_accumulator,
-            accumulator_write_back_address_ready      => accumulator_write_back_address_ready_from_pipeline_input_handler,
-            accumulator_write_back_address            => accumulator_write_back_address_from_accumulator,
-            accumulator_write_back_ready              => data_in_ready_from_accumulator
+            memory_read_address_out_valid               => memory_read_address_out_valid_from_pipeline_input_handler,
+            memory_read_address_out_ready               => data_in_ready_from_fifo_read_address_to_memory_reader,
+            memory_read_address_out                     => memory_read_address_out_from_pipeline_input_handler,
+            memory_write_address_out_valid              => memory_write_address_out_valid_from_pipeline_input_handler,
+            memory_write_address_out_ready              => data_in_ready_from_memory_writer_fifo,
+            memory_write_address_out                    => memory_write_address_out_from_pipeline_input_handler,
+            reg_write_address_out_valid                 => reg_write_address_out_valid_from_pipeline_input_handler,
+            reg_write_address_out_ready                 => register_write_address_ready_lines_from_sources,
+            reg_write_address_out                       => reg_write_address_out_from_pipeline_input_handler,
+            reg_read_address_out_valid                  => reg_read_address_out_valid_from_pipeline_input_handler,
+            reg_read_address_out_ready                  => data_in_ready_from_register_reader_read_address_fifo,
+            reg_read_address_out                        => reg_read_address_out_from_pipeline_input_handler,
+            sys_array_bank_address_out_valid            => sys_array_bank_address_out_valid_from_pipeline_input_handler,
+            sys_array_bank_address_out_ready            => data_in_ready_from_systolic_array_fifo,
+            sys_array_bank_address_out                  => sys_array_bank_address_out_from_pipeline_input_handler,
+            accu_address_write_out_valid                => accu_address_write_out_valid_from_pipeline_input_handler,
+            accu_address_write_out_ready                => data_in_ready_from_accumulator_write_fifo,
+            accu_address_write_out                      => accu_address_write_out_from_pipeline_input_handler,
+            accu_mode_out_valid                         => accu_mode_out_valid_from_pipeline_input_handler,
+            accu_mode_out_ready                         => data_in_ready_from_accumulator_mode_fifo,
+            accu_mode_out                               => accu_mode_out_from_pipeline_input_handler,
+            accu_address_read_out_valid                 => accu_address_read_out_valid_from_pipeline_input_handler,
+            accu_address_read_out_ready                 => data_in_ready_from_accumulator_read_fifo,
+            accu_address_read_out                       => accu_address_read_out_from_pipeline_input_handler,
+            bias_address_out_valid                      => bias_address_out_valid_from_pipeline_input_handler,
+            bias_address_out_ready                      => data_in_ready_from_bias_module_fifo,
+            bias_address_out                            => bias_address_out_from_pipeline_input_handler,
+            resize_mode_out_valid                       => resize_mode_out_valid_from_pipeline_input_handler,
+            resize_mode_out_ready                       => data_in_ready_from_resize_module_mode_fifo,
+            resize_mode_out                             => resize_mode_out_from_pipeline_input_handler,
+            register_write_back_address_valid           => address_writeback_valid_from_bus_interconnect,
+            register_write_back_address_ready           => register_write_back_address_ready_from_pipeline_input_handler,
+            register_write_back_address                 => address_writeback_from_bus_interconnect,
+            register_write_back_ready                   => address_write_ready_from_bus_interconnect,
+            accumulator_write_back_address_valid        => accumulator_write_back_address_valid_from_accumulator,
+            accumulator_write_back_address_ready        => accumulator_write_back_address_ready_from_pipeline_input_handler,
+            accumulator_write_back_address              => accumulator_write_back_address_from_accumulator,
+            accumulator_write_back_ready                => data_in_ready_from_accumulator,
+            finished_systolic_array_bank_address_valid  => selected_weight_bank_finished_valid_from_sys_array,
+            finished_systolic_array_bank_address_ready  => finished_systolic_array_bank_address_ready_from_pipeline_input_handler,
+            finished_systolic_array_bank_address        => selected_weight_bank_finished_from_sys_array,
+            finished_systolic_array_bank_ready          => data_in_ready_from_systolic_array_output
         );
 
     fifo_to_memory_write_interface_inst : entity work.fifo
@@ -734,31 +740,40 @@ begin
             WEIGHT_REGISTER_DEPTH       => SYSTOLIC_ARRAY_WEIGHT_REGISTER_DEPTH
         )
         port map(
-            clk                            => clk,
-            rst                            => rst,
+            clk                                     => clk,
+            rst                                     => rst,
 
-            weight_col_read_address_valid  => s_address_read_valid_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
-            weight_col_read_address_ready  => weight_col_read_address_ready_from_sys_array,
-            weight_col_read_address        => s_address_read_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH + clog2(SYSTOLIC_ARRAY_WEIGHT_REGISTER_DEPTH * SYSTOLIC_ARRAY_SIZE) - 1 downto SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH),
-            weight_out_valid               => weight_out_valid_from_sys_array,
-            weight_out_ready               => s_data_read_ready_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
-            weight_out                     => weight_out_from_sys_array,
-            weight_col_write_address_valid => s_address_write_valid_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
-            weight_col_write_address_ready => weight_col_write_address_ready_from_sys_array,
-            weight_col_write_address       => s_address_write_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH + clog2(SYSTOLIC_ARRAY_WEIGHT_REGISTER_DEPTH * SYSTOLIC_ARRAY_SIZE) - 1 downto SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH),
-            weight_in_valid                => s_data_write_valid_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
-            weight_in_ready                => weight_in_ready_from_sys_array,
-            weight_in                      => weight_in_vectorized_from_interconnect,
+            weight_col_read_address_valid           => s_address_read_valid_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
+            weight_col_read_address_ready           => weight_col_read_address_ready_from_sys_array,
+            weight_col_read_address                 => s_address_read_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH + clog2(SYSTOLIC_ARRAY_WEIGHT_REGISTER_DEPTH * SYSTOLIC_ARRAY_SIZE) - 1 downto SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH),
 
-            selected_weight_bank_valid     => data_out_valid_from_systolic_array_fifo,
-            selected_weight_bank_ready     => selected_weight_bank_ready_from_sys_array,
-            selected_weight_bank           => data_out_from_systolic_array_fifo,
-            data_in_valid                  => data_out_valid_from_systolic_array_input,
-            data_in_ready                  => data_in_ready_from_sys_array,
-            data_in                        => data_out_from_systolic_array_input,
-            result_out_valid               => result_out_valid_from_sys_array,
-            result_out_ready               => data_in_ready_from_systolic_array_output,
-            result_out                     => result_out_from_sys_array
+            weight_out_valid                        => weight_out_valid_from_sys_array,
+            weight_out_ready                        => s_data_read_ready_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
+            weight_out                              => weight_out_from_sys_array,
+
+            weight_col_write_address_valid          => s_address_write_valid_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
+            weight_col_write_address_ready          => weight_col_write_address_ready_from_sys_array,
+            weight_col_write_address                => s_address_write_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH + clog2(SYSTOLIC_ARRAY_WEIGHT_REGISTER_DEPTH * SYSTOLIC_ARRAY_SIZE) - 1 downto SYS_ARRAY_REGISTER_INTERCONNECT_INDEX * REGISTER_ADDRESS_WIDTH),
+
+            weight_in_valid                         => s_data_write_valid_from_bus_interconnect(SYS_ARRAY_REGISTER_INTERCONNECT_INDEX),
+            weight_in_ready                         => weight_in_ready_from_sys_array,
+            weight_in                               => weight_in_vectorized_from_interconnect,
+
+            selected_weight_bank_valid              => data_out_valid_from_systolic_array_fifo,
+            selected_weight_bank_ready              => selected_weight_bank_ready_from_sys_array,
+            selected_weight_bank                    => data_out_from_systolic_array_fifo,
+
+            selected_weight_bank_finished_valid     => selected_weight_bank_finished_valid_from_sys_array,
+            selected_weight_bank_finished_ready     => finished_systolic_array_bank_address_ready_from_pipeline_input_handler,
+            selected_weight_bank_finished           => selected_weight_bank_finished_from_sys_array,
+
+            data_in_valid                           => data_out_valid_from_systolic_array_input,
+            data_in_ready                           => data_in_ready_from_sys_array,
+            data_in                                 => data_out_from_systolic_array_input,
+
+            result_out_valid                        => result_out_valid_from_sys_array,
+            result_out_ready                        => data_in_ready_from_systolic_array_output,
+            result_out                              => result_out_from_sys_array
         );
     
 

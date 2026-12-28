@@ -159,15 +159,17 @@ entity pipeline_input_handler is
         accumulator_write_back_address_valid : in std_logic;
         accumulator_write_back_address_ready : out std_logic;
         accumulator_write_back_address : in std_logic_vector(ACCUMULATOR_ADDRESS_LENGTH - 1 downto 0);
-        accumulator_write_back_ready : in std_logic
+        accumulator_write_back_ready : in std_logic;
+
+        finished_systolic_array_bank_address_valid : in std_logic;
+        finished_systolic_array_bank_address_ready : out std_logic;
+        finished_systolic_array_bank_address : in std_logic_vector(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS) - 1 downto 0);
+        finished_systolic_array_bank_ready : in std_logic;
     );
 end pipeline_input_handler;
 
 architecture Behavioral of pipeline_input_handler is
     constant SIGNAL_DELAY : natural := 2;
-    
-    signal reg_write_pipeline_ready : std_logic;
-    signal accumulator_write_pipeline_ready : std_logic;
 
     signal reg_write_address_ready_mux : std_logic;
     signal reg_write_address_valid_demux : std_logic_vector(NUM_OF_REGISTER_WRITER_INSTANCES - 1 downto 0);
@@ -186,7 +188,6 @@ architecture Behavioral of pipeline_input_handler is
     signal selected_accumulator_bank_write_in_ready_from_depcheck : std_logic;
     signal selected_accumulator_bank_read_in_ready_from_depcheck : std_logic;
     signal selected_bias_bank_in_ready_from_depcheck : std_logic;
-    signal pipeline_start_en_from_depcheck : std_logic;
     
     signal data_ready_from_opcode_delay : std_logic;
     signal data_valid_from_opcode_delay : std_logic;
@@ -259,9 +260,6 @@ begin
         end case;
     end process;
 
-    reg_write_pipeline_ready <= reg_write_address_ready_mux;
-    accumulator_write_pipeline_ready <= accu_address_write_out_ready;
-
     dependency_handler_inst : entity work.dependency_handler
         generic map (
             NUM_OF_REGISTERS => NUM_OF_VECTOR_REGISTERS + NUM_OF_BIAS_REGISTERS + NUM_OF_SYSTOLIC_ARRAY_WEIGHT_REGISTERS,
@@ -308,10 +306,10 @@ begin
             systolic_array_selected_weight_bank_in_ready => systolic_array_selected_weight_bank_in_ready_from_depcheck,
             systolic_array_selected_weight_bank_in => systolic_array_selected_weight_bank,
             
-            finished_multiply_pipeline_ready => finished_multiply_pipeline_ready,
-            finished_bank_address_in_valid => finished_bank_address_in_valid,
-            finished_bank_address_in_ready => finished_bank_address_in_ready,
-            finished_bank_address_in => finished_bank_address_in,
+            finished_bank_address_in_valid => finished_systolic_array_bank_address_valid,
+            finished_bank_address_in_ready => finished_systolic_array_bank_address_ready,
+            finished_bank_address_in => finished_systolic_array_bank_address,
+            finished_multiply_pipeline_ready => finished_systolic_array_bank_ready,
             
             selected_bias_bank_pipeline_ready => selected_bias_bank_ready,
             selected_bias_bank_pipeline_en => selected_bias_bank_pipeline_en_from_dependency_handler,
@@ -351,7 +349,7 @@ begin
             clk            => clk,
             rst            => rst,
 
-            input_en       => pipeline_start_en_from_depcheck,
+            input_en       => register_write_address_pipeline_en_from_dependency_handler,
 
             data_in_valid  => opcode_in_valid,
             data_in_ready  => data_ready_from_opcode_delay,
@@ -376,7 +374,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => '1',
             
             data_in_valid => memory_read_address_valid,
             data_in_ready => data_ready_from_memory_read_address_delay,
@@ -401,7 +399,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => '1',
             
             data_in_valid => memory_write_address_valid,
             data_in_ready => data_ready_from_memory_write_address_delay,
@@ -425,7 +423,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => register_read_address_pipeline_en_from_dependency_handler,
             
             data_in_valid => register_read_address_valid,
             data_in_ready => data_ready_from_reg_read_address_delay,
@@ -449,7 +447,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => register_write_address_pipeline_en_from_dependency_handler,
             
             data_in_valid => register_write_address_valid,
             data_in_ready => data_ready_from_reg_write_address_delay,
@@ -473,7 +471,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => systolic_array_selected_weight_bank_pipeline_en_from_dependency_handler,
             
             data_in_valid => systolic_array_selected_weight_bank_valid,
             data_in_ready => data_ready_from_systolic_array_selected_weight_bank_delay,
@@ -497,7 +495,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => selected_accumulator_bank_write_pipeline_en_from_dependency_handler,
             
             data_in_valid => selected_accumulator_bank_write_valid,
             data_in_ready => data_ready_from_selected_accumulator_bank_write_delay,
@@ -521,7 +519,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => '1',
             
             data_in_valid => accumulator_mode_valid,
             data_in_ready => data_ready_from_accu_mode_delay,
@@ -545,7 +543,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => selected_accumulator_bank_read_pipeline_en_from_dependency_handler,
             
             data_in_valid => selected_accumulator_bank_read_valid,
             data_in_ready => data_ready_from_selected_accumulator_bank_read_delay,
@@ -569,7 +567,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => selected_bias_bank_pipeline_en_from_dependency_handler,
             
             data_in_valid => selected_bias_bank_valid,
             data_in_ready => data_ready_from_selected_bias_bank_delay,
@@ -593,7 +591,7 @@ begin
             clk => clk,
             rst => rst,
             
-            input_en => pipeline_start_en_from_depcheck,
+            input_en => '1',
             
             data_in_valid => resize_module_mode_valid,
             data_in_ready => data_ready_from_resize_mode_delay,
