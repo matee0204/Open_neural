@@ -163,13 +163,13 @@ begin
             read_address_ready => read_address_ready_inst,
             read_address => read_address_inst,
             
-            write_address_valid => write_address_valid_inst,
-            write_address_ready => write_address_ready_inst,
-            write_address => write_address_inst,
+            set_address_valid => write_address_valid_inst,
+            set_address_ready => write_address_ready_inst,
+            set_address => write_address_inst,
             
-            dst_address_valid => dst_address_valid_inst,
-            dst_address_ready => dst_address_ready_inst,
-            dst_address => dst_address_inst,
+            reset_address_valid => dst_address_valid_inst,
+            reset_address_ready => dst_address_ready_inst,
+            reset_address => dst_address_inst,
             dst_write_en => dst_write_en_inst
         );
 

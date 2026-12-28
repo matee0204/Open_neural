@@ -342,7 +342,7 @@ begin
             accumulator_write_back_address_valid => accumulator_write_back_address_valid_inst,
             accumulator_write_back_address_ready => accumulator_write_back_address_ready_inst,
             accumulator_write_back_address => accumulator_write_back_address_inst,
-            accumulator_write_back_ready => accumulator_write_back_ready_inst
+            accumulator_write_back_pipeline_ready => accumulator_write_back_ready_inst
         );
 
 end Behavioral;

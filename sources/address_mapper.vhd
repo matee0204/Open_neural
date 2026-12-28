@@ -44,6 +44,8 @@ entity address_mapper is
         clk : in std_logic;
         rst : in std_logic;
 
+        en : in std_logic;
+
         address_in_valid : in std_logic;
         address_in_ready : out std_logic;
         address_in : in std_logic_vector(ADDRESS_WIDTH - 1 downto 0);
@@ -72,7 +74,7 @@ begin
         else
             if rising_edge(clk) then
                 if pipeline_en = '1' then
-                    address_valid_d <= address_in_valid and address_valid;
+                    address_valid_d <= address_in_valid and address_valid and en;
                 end if;
             end if;
         end if;
@@ -93,7 +95,11 @@ begin
                 mask := slv_slice(NUMBER_OF_REGISTER_BLOCKS, ADDRESS_WIDTH, ORIG_ADDR_MASK, reg_block_index, ADDRESS_WIDTH);
                 masked_address := address_in and mask;
                 
-                mapped_address <= std_logic_vector(unsigned(masked_address) + unsigned(offset));
+                if en = '1' then
+                    mapped_address <= std_logic_vector(unsigned(masked_address) + unsigned(offset));
+                else
+                    mapped_address <= mapped_address;
+                end if;
             end if;
         end if;
     end process;

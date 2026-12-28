@@ -224,6 +224,13 @@ architecture Behavioral of pipeline_input_handler is
     signal data_ready_from_resize_mode_delay : std_logic;
     signal data_valid_from_resize_mode_delay : std_logic;
     signal data_from_resize_mode_delay : std_logic_vector(RESIZE_MODE_LENGTH - 1 downto 0);
+
+    signal register_read_address_pipeline_en_from_dependency_handler : std_logic;
+    signal register_write_address_pipeline_en_from_dependency_handler : std_logic;
+    signal systolic_array_selected_weight_bank_pipeline_en_from_dependency_handler : std_logic;
+    signal selected_bias_bank_pipeline_en_from_dependency_handler : std_logic;
+    signal selected_accumulator_bank_write_pipeline_en_from_dependency_handler : std_logic;
+    signal selected_accumulator_bank_read_pipeline_en_from_dependency_handler : std_logic;
 begin
 
     opcode_in_ready <= data_ready_from_opcode_delay and not rst;
@@ -259,6 +266,8 @@ begin
         generic map (
             NUM_OF_REGISTERS => NUM_OF_VECTOR_REGISTERS + NUM_OF_BIAS_REGISTERS + NUM_OF_SYSTOLIC_ARRAY_WEIGHT_REGISTERS,
             REGISTER_ADDRESS_LENGTH => REGISTER_ADDRESS_LENGTH,
+            SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH => SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH,
+            BIAS_ADDRESS_LENGTH => BIAS_ADDRESS_LENGTH,
             ACCUMULATOR_ADDRESS_LENGTH => ACCUMULATOR_ADDRESS_LENGTH,
             NUM_OF_ACCUMULATOR_REGISTERS => NUM_OF_ACCUMULATOR_REGISTERS,
             NUM_OF_VECTOR_REGISTER_BLOCKS => NUM_OF_VECTOR_REGISTER_BLOCKS,
@@ -281,36 +290,48 @@ begin
             clk => clk,
             rst => rst,
             
-            pipeline_start_en => pipeline_start_en_from_depcheck,
-            
-            vector_register_pipeline_ready => reg_write_pipeline_ready,
-            accumulator_pipeline_ready => accumulator_write_pipeline_ready,
-            
+            register_read_address_pipeline_ready => reg_read_address_out_ready,
+            register_read_address_pipeline_en => register_read_address_pipeline_en_from_dependency_handler,
             register_read_address_in_valid => register_read_address_valid,
             register_read_address_in_ready => register_read_address_in_ready_from_depcheck,
             register_read_address_in => register_read_address,
 
+            register_write_address_pipeline_ready => register_write_address_ready,
+            register_write_address_pipeline_en => register_write_address_pipeline_en_from_dependency_handler,
             register_write_address_in_valid => register_write_address_valid,
             register_write_address_in_ready => register_write_address_in_ready_from_depcheck,
             register_write_address_in => register_write_address,
             
+            systolic_array_selected_weight_bank_pipeline_ready => systolic_array_selected_weight_bank_ready,
+            systolic_array_selected_weight_bank_pipeline_en => systolic_array_selected_weight_bank_pipeline_en_from_dependency_handler,
             systolic_array_selected_weight_bank_in_valid => systolic_array_selected_weight_bank_valid,
             systolic_array_selected_weight_bank_in_ready => systolic_array_selected_weight_bank_in_ready_from_depcheck,
-            systolic_array_selected_weight_bank_in => std_logic_vector(resize(unsigned(systolic_array_selected_weight_bank), REGISTER_ADDRESS_LENGTH)),
+            systolic_array_selected_weight_bank_in => systolic_array_selected_weight_bank,
             
+            finished_multiply_pipeline_ready => finished_multiply_pipeline_ready,
+            finished_bank_address_in_valid => finished_bank_address_in_valid,
+            finished_bank_address_in_ready => finished_bank_address_in_ready,
+            finished_bank_address_in => finished_bank_address_in,
+            
+            selected_bias_bank_pipeline_ready => selected_bias_bank_ready,
+            selected_bias_bank_pipeline_en => selected_bias_bank_pipeline_en_from_dependency_handler,
             selected_bias_bank_in_valid => selected_bias_bank_valid,
             selected_bias_bank_in_ready => selected_bias_bank_in_ready_from_depcheck,
-            selected_bias_bank_in => std_logic_vector(resize(unsigned(selected_bias_bank), REGISTER_ADDRESS_LENGTH)) or BIAS_REGISTER_BASE_ADDRESS,
+            selected_bias_bank_in => selected_bias_bank,
             
+            register_write_back_address_pipeline_ready => register_write_back_ready,
             register_write_back_address_valid => register_write_back_address_valid,
             register_write_back_address_ready => register_write_back_address_ready,
             register_write_back_address => register_write_back_address,
-            register_write_back_ready => register_write_back_ready,
             
+            selected_accumulator_bank_write_pipeline_ready => selected_accumulator_bank_write_ready,
+            selected_accumulator_bank_write_pipeline_en => selected_accumulator_bank_write_pipeline_en_from_dependency_handler,
             selected_accumulator_bank_write_in_valid => selected_accumulator_bank_write_valid,
             selected_accumulator_bank_write_in_ready => selected_accumulator_bank_write_in_ready_from_depcheck,
             selected_accumulator_bank_write_in => selected_accumulator_bank_write,
             
+            selected_accumulator_bank_read_pipeline_ready => selected_accumulator_bank_read_ready,
+            selected_accumulator_bank_read_pipeline_en => selected_accumulator_bank_read_pipeline_en_from_dependency_handler,
             selected_accumulator_bank_read_in_valid => selected_accumulator_bank_read_valid,
             selected_accumulator_bank_read_in_ready => selected_accumulator_bank_read_in_ready_from_depcheck,
             selected_accumulator_bank_read_in => selected_accumulator_bank_read,
@@ -318,7 +339,7 @@ begin
             accumulator_write_back_address_valid => accumulator_write_back_address_valid,
             accumulator_write_back_address_ready => accumulator_write_back_address_ready,
             accumulator_write_back_address => accumulator_write_back_address,
-            accumulator_write_back_ready => accumulator_write_back_ready
+            accumulator_write_back_pipeline_ready => accumulator_write_back_ready
         );    
         
     opcode_delay_inst : entity work.data_delay_for_pipeline_input_handler
