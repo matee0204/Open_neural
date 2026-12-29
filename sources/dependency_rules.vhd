@@ -56,9 +56,11 @@ package body dependency_rules is
     ) return std_logic is
         constant number_of_banks : natural := scoreboard'length / systolic_array_size;
         variable bank_write_in_progress : std_logic_vector(number_of_banks - 1 downto 0);
+        variable scoreboard_normalized : std_logic_vector(scoreboard'length - 1 downto 0) := scoreboard;
     begin
         for i in 0 to number_of_banks - 1 loop
-            bank_write_in_progress(i) := or scoreboard((i + 1) * systolic_array_size - 1 downto i * systolic_array_size);
+            report "The value of i is " & integer'image(i);
+            bank_write_in_progress(i) := or scoreboard_normalized((i + 1) * systolic_array_size - 1 downto i * systolic_array_size);
         end loop;
         return bank_write_in_progress(to_integer(unsigned(read_address))) and read_address_valid;
     end function;

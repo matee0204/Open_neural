@@ -50,7 +50,7 @@ entity scoreboard_counter_module is
         reset_address_ready : out std_logic;
         reset_address : in std_logic_vector(ADDRESS_LENGTH - 1 downto 0);
 
-        scoreboard_out : out data_vector(0 to NUM_OF_REGISTERS - 1)(COUNTER_SIZE - 1 downto 0);
+        scoreboard_out : out data_vector(0 to NUM_OF_REGISTERS - 1)(COUNTER_SIZE - 1 downto 0)
     );
 end scoreboard_counter_module;
 
@@ -83,8 +83,8 @@ begin
     set_address_ready <= not scoreboard_write_out and not rst;
     reset_address_ready <= not rst;
     
-    process (scoreboard_counter, set_address, set_address_valid) begin
-        scoreboard_write_out <= or scoreboard_counter(to_integer(unsigned(set_address))) and set_address_valid;
+    process (scoreboard_counter, set_address, set_address_valid, reset_address_valid) begin
+        scoreboard_write_out <= or scoreboard_counter(to_integer(unsigned(set_address))) and set_address_valid and not reset_address_valid;
     end process;
 
 end Behavioral;

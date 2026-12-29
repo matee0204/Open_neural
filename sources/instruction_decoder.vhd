@@ -70,6 +70,7 @@ entity instruction_decoder is
         register_read_address_valid : out std_logic;
         register_read_address_ready : in std_logic;
         register_read_address : out std_logic_vector(REGISTER_ADDRESS_LENGTH - 1 downto 0);
+
         register_write_address_valid : out std_logic;
         register_write_address_ready : in std_logic;
         register_write_address : out std_logic_vector(REGISTER_ADDRESS_LENGTH - 1 downto 0);
@@ -130,64 +131,120 @@ begin
             resize_module_mode_valid <= '0';
         else
             if rising_edge(clk) then
-                if pipeline_en = '1' then
-                    opcode_valid <= instruction_valid;
-                    memory_read_address_valid <= '0';
-                    memory_write_address_valid <= '0';
-                    register_read_address_valid <= '0';
-                    register_write_address_valid <= '0';
-                    systolic_array_selected_weight_bank_valid <= '0';
-                    selected_accumulator_bank_write_valid <= '0';
-                    accumulator_mode_valid <= '0';
-                    selected_accumulator_bank_read_valid <= '0';
-                    selected_bias_bank_valid <= '0';
-                    resize_module_mode_valid <= '0';
-                    case opcode_natural is
-                        when OPERATION_VECTOR_LOAD =>
-                            memory_read_address_valid <= instruction_valid;
-                            register_write_address_valid <= instruction_valid;
-                        when OPERATION_VECTOR_STORE =>
-                            memory_write_address_valid <= instruction_valid;
-                            register_read_address_valid <= instruction_valid;
-                            register_write_address_valid <= instruction_valid;
-                        when OPERATION_VECTOR_MOV =>
-                            register_write_address_valid <= instruction_valid;
-                            register_read_address_valid <= instruction_valid;
-                        when OPERATION_VECTOR_MAC =>
-                            register_read_address_valid <= instruction_valid;
-                            register_write_address_valid <= instruction_valid;
-                            systolic_array_selected_weight_bank_valid <= instruction_valid;
-                            selected_accumulator_bank_write_valid <= instruction_valid;
-                            accumulator_mode_valid <= instruction_valid;
-                        when OPERATION_VECTOR_BIAS_QUANT =>
-                            register_write_address_valid <= instruction_valid;
-                            selected_accumulator_bank_read_valid <= instruction_valid;
-                            selected_bias_bank_valid <= instruction_valid;
-                            resize_module_mode_valid <= instruction_valid;
-                        when others =>
-                            memory_read_address_valid <= '0';
-                            memory_write_address_valid <= '0';
-                            register_read_address_valid <= '0';
-                            register_write_address_valid <= '0';
-                            systolic_array_selected_weight_bank_valid <= '0';
-                            selected_accumulator_bank_write_valid <= '0';
-                            accumulator_mode_valid <= '0';
-                            selected_bias_bank_valid <= '0';
-                            resize_module_mode_valid <= '0';
-                    end case;
-                else
-                    opcode_valid <= opcode_valid;
-                    memory_read_address_valid <= memory_read_address_valid;
-                    memory_write_address_valid <= memory_write_address_valid;
-                    register_read_address_valid <= register_read_address_valid;
-                    register_write_address_valid <= register_write_address_valid;
-                    systolic_array_selected_weight_bank_valid <= systolic_array_selected_weight_bank_valid;
-                    selected_accumulator_bank_write_valid <= selected_accumulator_bank_write_valid;
-                    accumulator_mode_valid <= accumulator_mode_valid;
-                    selected_accumulator_bank_read_valid <= selected_accumulator_bank_read_valid;
-                    selected_bias_bank_valid <= selected_bias_bank_valid;
-                    resize_module_mode_valid <= resize_module_mode_valid;
-                end if;
+                case opcode_natural is
+                    when OPERATION_VECTOR_LOAD =>
+                        if opcode_ready = '1' then
+                            opcode_valid <= instruction_valid and memory_read_address_ready and register_write_address_ready;
+                        end if;
+                        if memory_read_address_ready = '1' then
+                            memory_read_address_valid <= instruction_valid and register_write_address_ready and opcode_ready;
+                        end if;
+                        if register_write_address_ready = '1' then
+                            register_write_address_valid <= instruction_valid and memory_read_address_ready and opcode_ready;
+                        end if;
+                        memory_write_address_valid <= '0';
+                        register_read_address_valid <= '0';
+                        systolic_array_selected_weight_bank_valid <= '0';
+                        selected_accumulator_bank_write_valid <= '0';
+                        accumulator_mode_valid <= '0';
+                        selected_accumulator_bank_read_valid <= '0';
+                        selected_bias_bank_valid <= '0';
+                        resize_module_mode_valid <= '0';
+                    when OPERATION_VECTOR_STORE =>
+                        if opcode_ready = '1' then
+                            opcode_valid <= instruction_valid and memory_write_address_ready and register_read_address_ready and register_write_address_ready;
+                        end if;
+                        if memory_write_address_ready = '1' then
+                            memory_write_address_valid <= instruction_valid and register_read_address_ready and register_write_address_ready and opcode_ready;
+                        end if;
+                        if register_read_address_ready = '1' then
+                            register_read_address_valid <= instruction_valid and memory_write_address_ready and register_write_address_ready and opcode_ready;
+                        end if;
+                        if register_write_address_ready = '1' then
+                            register_write_address_valid <= instruction_valid and register_read_address_ready and memory_write_address_ready and opcode_ready;
+                        end if;
+                        memory_read_address_valid <= '0';
+                        systolic_array_selected_weight_bank_valid <= '0';
+                        selected_accumulator_bank_write_valid <= '0';
+                        accumulator_mode_valid <= '0';
+                        selected_accumulator_bank_read_valid <= '0';
+                        selected_bias_bank_valid <= '0';
+                        resize_module_mode_valid <= '0';
+                    when OPERATION_VECTOR_MOV =>
+                        if opcode_ready = '1' then
+                            opcode_valid <= instruction_valid and register_write_address_ready and register_read_address_ready;
+                        end if;
+                        if register_write_address_ready = '1' then
+                            register_write_address_valid <= instruction_valid and register_read_address_ready and opcode_ready;
+                        end if;
+                        if register_read_address_ready = '1' then
+                            register_read_address_valid <= instruction_valid and register_write_address_ready and opcode_ready;
+                        end if;
+                        memory_read_address_valid <= '0';
+                        memory_write_address_valid <= '0';
+                        systolic_array_selected_weight_bank_valid <= '0';
+                        selected_accumulator_bank_write_valid <= '0';
+                        accumulator_mode_valid <= '0';
+                        selected_accumulator_bank_read_valid <= '0';
+                        selected_bias_bank_valid <= '0';
+                        resize_module_mode_valid <= '0';
+                    when OPERATION_VECTOR_MAC =>
+                        if opcode_ready = '1' then
+                            opcode_valid <= instruction_valid and register_read_address_ready and register_write_address_ready and systolic_array_selected_weight_bank_ready and selected_accumulator_bank_write_ready and accumulator_mode_ready;
+                        end if;
+                        if register_read_address_ready = '1' then
+                            register_read_address_valid <= instruction_valid and register_write_address_ready and systolic_array_selected_weight_bank_ready and selected_accumulator_bank_write_ready and accumulator_mode_ready and opcode_ready;
+                        end if;
+                        if register_write_address_ready = '1' then
+                            register_write_address_valid <= instruction_valid and register_read_address_ready and systolic_array_selected_weight_bank_ready and selected_accumulator_bank_write_ready and accumulator_mode_ready and opcode_ready;
+                        end if;
+                        if systolic_array_selected_weight_bank_ready = '1' then
+                            systolic_array_selected_weight_bank_valid <= instruction_valid and register_read_address_ready and register_write_address_ready and selected_accumulator_bank_write_ready and accumulator_mode_ready and opcode_ready;
+                        end if;
+                        if selected_accumulator_bank_write_ready = '1' then
+                            selected_accumulator_bank_write_valid <= instruction_valid and register_read_address_ready and register_write_address_ready and systolic_array_selected_weight_bank_ready and accumulator_mode_ready and opcode_ready;
+                        end if;
+                        if accumulator_mode_ready = '1' then
+                            accumulator_mode_valid <= instruction_valid and register_read_address_ready and register_write_address_ready and systolic_array_selected_weight_bank_ready and selected_accumulator_bank_write_ready and opcode_ready;
+                        end if;
+                        memory_read_address_valid <= '0';
+                        memory_write_address_valid <= '0';
+                        selected_accumulator_bank_read_valid <= '0';
+                        selected_bias_bank_valid <= '0';
+                        resize_module_mode_valid <= '0';
+                    when OPERATION_VECTOR_BIAS_QUANT =>
+                        if opcode_ready = '1' then
+                            opcode_valid <= instruction_valid and register_write_address_ready and selected_accumulator_bank_read_ready and selected_bias_bank_ready and resize_module_mode_ready;
+                        end if;
+                        if register_write_address_ready = '1' then
+                            register_write_address_valid <= instruction_valid and selected_accumulator_bank_read_ready and selected_bias_bank_ready and resize_module_mode_ready and opcode_ready;
+                        end if;
+                        if selected_accumulator_bank_read_ready = '1' then
+                            selected_accumulator_bank_read_valid <= instruction_valid and register_write_address_ready and selected_bias_bank_ready and resize_module_mode_ready and opcode_ready;
+                        end if;
+                        if selected_bias_bank_ready = '1' then
+                            selected_bias_bank_valid <= instruction_valid and register_write_address_ready and selected_accumulator_bank_read_ready and resize_module_mode_ready and opcode_ready;
+                        end if;
+                        if resize_module_mode_ready = '1' then
+                            resize_module_mode_valid <= instruction_valid and register_write_address_ready and selected_accumulator_bank_read_ready and selected_bias_bank_ready and opcode_ready;
+                        end if;
+                        memory_read_address_valid <= '0';
+                        memory_write_address_valid <= '0';
+                        register_read_address_valid <= '0';
+                        systolic_array_selected_weight_bank_valid <= '0';
+                        selected_accumulator_bank_write_valid <= '0';
+                        accumulator_mode_valid <= '0';
+                    when others =>
+                        memory_read_address_valid <= '0';
+                        memory_write_address_valid <= '0';
+                        register_read_address_valid <= '0';
+                        register_write_address_valid <= '0';
+                        systolic_array_selected_weight_bank_valid <= '0';
+                        selected_accumulator_bank_write_valid <= '0';
+                        accumulator_mode_valid <= '0';
+                        selected_bias_bank_valid <= '0';
+                        resize_module_mode_valid <= '0';
+                end case;
             end if;
         end if;
     end process;

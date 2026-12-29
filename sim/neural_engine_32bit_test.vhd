@@ -236,10 +236,6 @@ begin
                 instruction_valid_inst <= '0';
             elsif sym_cntr = 5 then
                 instruction_valid_inst <= '1';
-            elsif sym_cntr = 20 then
-                instruction_valid_inst <= '0';
-            elsif sym_cntr = 33 then
-                instruction_valid_inst <= '1';
             elsif sym_cntr = 41 then
                 instruction_valid_inst <= '0';
             elsif sym_cntr = 70 then

@@ -164,7 +164,7 @@ entity pipeline_input_handler is
         finished_systolic_array_bank_address_valid : in std_logic;
         finished_systolic_array_bank_address_ready : out std_logic;
         finished_systolic_array_bank_address : in std_logic_vector(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS) - 1 downto 0);
-        finished_systolic_array_bank_ready : in std_logic;
+        finished_systolic_array_bank_ready : in std_logic
     );
 end pipeline_input_handler;
 

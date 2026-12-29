@@ -82,7 +82,7 @@ entity dependency_handler is
         finished_multiply_pipeline_ready : in std_logic;
         finished_bank_address_in_valid : in std_logic;
         finished_bank_address_in_ready : out std_logic;
-        finished_bank_address_in : in std_logic_vector(SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH - 1 downto 0);
+        finished_bank_address_in : in std_logic_vector(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS) - 1 downto 0);
         
         selected_bias_bank_pipeline_ready : in std_logic;
         selected_bias_bank_pipeline_en : out std_logic;
@@ -154,7 +154,7 @@ architecture Behavioral of dependency_handler is
     signal data_out_from_selected_accumulator_bank_write_data_delay : std_logic_vector(ACCUMULATOR_ADDRESS_LENGTH - 1 downto 0);
 
     signal address_out_valid_from_systolic_array_finished_bank_address_delay : std_logic;
-    signal address_out_from_systolic_array_finished_bank_address_delay : std_logic_vector(SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH - 1 downto 0);
+    signal address_out_from_systolic_array_finished_bank_address_delay : std_logic_vector(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS) - 1 downto 0);
 
     signal data_out_ready_to_systolic_array_selected_bank_delay : std_logic;
     signal data_out_valid_from_systolic_array_selected_bank_delay : std_logic;
@@ -181,35 +181,34 @@ begin
     selected_accumulator_bank_write_pipeline_en <= '1';
     selected_accumulator_bank_read_pipeline_en <= accumulator_read_address_ready_from_accumulator_scoreboard;
 
-    process begin
-        vector_register_read_address_ready_from_vector_register_scoreboard <= not register_read_rule(address_out_valid_from_vector_register_input_address_mapper_read,
-                                                                                                     address_out_from_vector_register_input_address_mapper_read,
-                                                                                                     vector_register_scoreboard)
-                                                                              and not rst;
 
-        selected_bias_ready_from_vector_register_scoreboard <= not register_read_rule(address_out_valid_from_vector_register_input_address_mapper_bias_read,
-                                                                                      address_out_from_vector_register_input_address_mapper_bias_read,
-                                                                                      vector_register_scoreboard)
-                                                               and not rst;
+    vector_register_read_address_ready_from_vector_register_scoreboard <= not register_read_rule(address_out_valid_from_vector_register_input_address_mapper_read,
+                                                                                                 address_out_from_vector_register_input_address_mapper_read,
+                                                                                                 vector_register_scoreboard)
+                                                                          and not rst;
 
-        selected_bank_read_ready_from_systolic_array_bank_scoreboard <= not systolic_array_bank_read_rule(data_out_valid_from_systolic_array_selected_bank_delay,
-                                                                                                          data_out_from_systolic_array_selected_bank_delay,
-                                                                                                          vector_register_scoreboard(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE + to_integer(unsigned(SYS_ARRAY_REGISTER_MOD_OFFSET)) - 1
-                                                                                                                                     downto to_integer(unsigned(SYS_ARRAY_REGISTER_MOD_OFFSET))),
-                                                                                                          SYSTOLIC_ARRAY_SIZE)
-                                                                        and not rst;
+    selected_bias_ready_from_vector_register_scoreboard <= not register_read_rule(address_out_valid_from_vector_register_input_address_mapper_bias_read,
+                                                                                  address_out_from_vector_register_input_address_mapper_bias_read,
+                                                                                  vector_register_scoreboard)
+                                                           and not rst;
 
-        systolic_array_bank_write_ready_from_systolic_array_bank_scoreboard <= not systolic_array_bank_write_rule(address_out_valid_from_vector_register_write_address_to_systolic_array_bank_mapper,
-                                                                                                                  selected_bank_from_vector_register_write_address_to_systolic_array_bank_mapper,
-                                                                                                                  systolic_array_bank_scoreboard)
-                                                                               and not rst;
+    selected_bank_read_ready_from_systolic_array_bank_scoreboard <= not systolic_array_bank_read_rule(data_out_valid_from_systolic_array_selected_bank_delay,
+                                                                                                      data_out_from_systolic_array_selected_bank_delay,
+                                                                                                      vector_register_scoreboard(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE + to_integer(unsigned(SYS_ARRAY_REGISTER_MOD_OFFSET)) - 1
+                                                                                                                                 downto to_integer(unsigned(SYS_ARRAY_REGISTER_MOD_OFFSET))),
+                                                                                                      SYSTOLIC_ARRAY_SIZE)
+                                                                    and not rst;
 
-        accumulator_read_address_ready_from_accumulator_scoreboard <= not register_read_rule(data_out_valid_from_selected_accumulator_bank_read_data_delay,
-                                                                                             data_out_from_selected_accumulator_bank_read_data_delay,
-                                                                                             accumulator_register_scoreboard)
-                                                                      and not rst;
+    systolic_array_bank_write_ready_from_systolic_array_bank_scoreboard <= not systolic_array_bank_write_rule(address_out_valid_from_vector_register_write_address_to_systolic_array_bank_mapper,
+                                                                                                              selected_bank_from_vector_register_write_address_to_systolic_array_bank_mapper,
+                                                                                                              systolic_array_bank_scoreboard)
+                                                                           and not rst;
 
-    end process;
+    accumulator_read_address_ready_from_accumulator_scoreboard <= not register_read_rule(data_out_valid_from_selected_accumulator_bank_read_data_delay,
+                                                                                         data_out_from_selected_accumulator_bank_read_data_delay,
+                                                                                         accumulator_register_scoreboard)
+                                                                  and not rst;
+
 
     register_write_address_in_ready <= address_in_ready_from_vector_register_input_address_mapper_write and address_in_ready_from_vector_register_write_address_to_systolic_array_bank_mapper;
     address_ready_to_vector_register_input_address_mapper_write <= vector_register_write_address_ready_from_vector_register_scoreboard and register_write_address_pipeline_ready;
@@ -418,7 +417,7 @@ begin
 
     systolic_array_selected_bank_delay_inst : entity work.data_delay
         generic map(
-            DATA_LENGTH  => SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH,
+            DATA_LENGTH  => clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS),
             DELAY_LENGTH => 1
         )
         port map(
@@ -429,7 +428,7 @@ begin
 
             data_in_valid  => systolic_array_selected_weight_bank_in_valid,
             data_in_ready  => systolic_array_selected_weight_bank_in_ready,
-            data_in        => systolic_array_selected_weight_bank_in,
+            data_in        => systolic_array_selected_weight_bank_in(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS) - 1 downto 0),
 
             data_out_valid => data_out_valid_from_systolic_array_selected_bank_delay,
             data_out_ready => data_out_ready_to_systolic_array_selected_bank_delay,
@@ -438,7 +437,7 @@ begin
 
     systolic_array_finished_bank_address_delay_inst : entity work.data_delay
         generic map(
-            DATA_LENGTH  => SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH,
+            DATA_LENGTH  => clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS),
             DELAY_LENGTH => 1
         )
         port map(
@@ -459,7 +458,7 @@ begin
     systolic_array_bank_scoreboard_inst : entity work.scoreboard_counter_module
         generic map(
             NUM_OF_REGISTERS => NUM_OF_SYSTOLIC_ARRAY_BANKS,
-            ADDRESS_LENGTH   => SYSTOLIC_ARRAY_WEIGHT_ADDRESS_LENGTH,
+            ADDRESS_LENGTH   => clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS),
             COUNTER_SIZE => clog2(SYSTOLIC_ARRAY_SIZE) + 1
         )
         port map(
@@ -478,7 +477,7 @@ begin
         );
 
     address_out_ready_to_vector_register_write_address_to_systolic_array_bank_mapper <= systolic_array_bank_write_ready_from_systolic_array_bank_scoreboard and register_write_address_pipeline_ready;
-    selected_bank_from_vector_register_write_address_to_systolic_array_bank_mapper <= address_out_from_vector_register_write_address_to_systolic_array_bank_mapper(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE) downto clog2(SYSTOLIC_ARRAY_SIZE));
+    selected_bank_from_vector_register_write_address_to_systolic_array_bank_mapper <= address_out_from_vector_register_write_address_to_systolic_array_bank_mapper(clog2(NUM_OF_SYSTOLIC_ARRAY_BANKS * SYSTOLIC_ARRAY_SIZE) - 1 downto clog2(SYSTOLIC_ARRAY_SIZE));
 
     vector_register_write_address_to_systolic_array_bank_mapper_inst : entity work.address_mapper
         generic map(
